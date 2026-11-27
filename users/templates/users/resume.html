@@ -1,0 +1,69 @@
+{% extends 'users/workspace_base.html' %}
+
+{% block title %}Моё резюме — КодСтарт{% endblock %}
+
+{% block content %}
+    {% include 'users/student_tabs.html' %}
+    <section class="workspace-heading" aria-labelledby="resume-title">
+        <div>
+            <h1 id="resume-title">Моё резюме</h1>
+            <p>{{ user.full_name|default:user.username }}</p>
+        </div>
+        {% if resume and not is_editing %}
+            <a class="button button-primary" href="{% url 'resume' %}?edit=1">
+                <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+                Редактировать резюме
+            </a>
+        {% endif %}
+    </section>
+
+    {% if is_editing %}
+        <form class="account-form resume-grid" method="post">
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+            <section class="surface-panel workspace-card" aria-labelledby="education-title">
+                <h2 class="resume-heading" id="education-title"><span class="material-symbols-outlined" aria-hidden="true">school</span>Образование</h2>
+                <div class="resume-fields">
+                    <div class="form-field resume-wide">{{ form.education.as_field_group }}</div>
+                    <div class="form-field resume-wide">{{ form.specialty.as_field_group }}</div>
+                    <div class="form-field">{{ form.course.as_field_group }}</div>
+                    <div class="form-field">{{ form.graduation_year.as_field_group }}</div>
+                    <div class="form-field resume-wide">{{ form.direction.as_field_group }}</div>
+                </div>
+            </section>
+            <section class="surface-panel workspace-card" aria-labelledby="experience-title">
+                <h2 class="resume-heading" id="experience-title"><span class="material-symbols-outlined" aria-hidden="true">description</span>Опыт и проекты</h2>
+                <div class="form-field">{{ form.experience.as_field_group }}</div>
+                <div class="form-field">{{ form.about.as_field_group }}</div>
+                <div class="form-field">{{ form.resume_link.as_field_group }}</div>
+            </section>
+            <div class="form-actions resume-wide">
+                <button class="button button-primary" type="submit">Сохранить резюме</button>
+                <a class="button button-outline" href="{% if resume %}{% url 'resume' %}{% else %}{% url 'profile' %}{% endif %}">Отмена</a>
+            </div>
+        </form>
+    {% else %}
+        <div class="resume-grid">
+            <section class="surface-panel workspace-card" aria-labelledby="education-title">
+                <h2 class="resume-heading" id="education-title"><span class="material-symbols-outlined" aria-hidden="true">school</span>Образование</h2>
+                <dl class="account-details resume-fields">
+                    <div class="resume-wide"><dt>Учебное заведение</dt><dd>{{ resume.education|default:"Не указано" }}</dd></div>
+                    <div class="resume-wide"><dt>Специальность</dt><dd>{{ resume.specialty|default:"Не указана" }}</dd></div>
+                    <div><dt>Курс</dt><dd>{{ resume.course|default:"Не указан" }}</dd></div>
+                    <div><dt>Год окончания</dt><dd>{{ resume.graduation_year|default:"Не указан" }}</dd></div>
+                    <div class="resume-wide"><dt>IT-направление</dt><dd>{{ resume.direction|default:"Не указано" }}</dd></div>
+                </dl>
+            </section>
+            <section class="surface-panel workspace-card" aria-labelledby="experience-title">
+                <h2 class="resume-heading" id="experience-title"><span class="material-symbols-outlined" aria-hidden="true">description</span>Опыт и проекты</h2>
+                <dl class="account-details resume-experience">
+                    <div><dt>Опыт и проекты</dt><dd>{{ resume.experience|default:"Не указано" }}</dd></div>
+                    <div><dt>О себе</dt><dd>{{ resume.about|default:"Не указано" }}</dd></div>
+                </dl>
+                {% if resume.resume_link %}
+                    <a class="button button-outline resume-link" href="{{ resume.resume_link }}" target="_blank" rel="noopener noreferrer">Открыть ссылку на резюме</a>
+                {% endif %}
+            </section>
+        </div>
+    {% endif %}
+{% endblock %}

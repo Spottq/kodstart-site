@@ -1,0 +1,292 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>КодСтарт</title>
+    <script src="{% static 'internships/js/theme.js' %}"></script>
+    <script src="{% static 'internships/js/city-filter.js' %}?v=20261127-1" defer></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&amp;icon_names=business_center,calendar_month,close,code,dark_mode,expand_more,laptop_chromebook,light_mode,location_on,notifications,person,schedule,school,search,search_off,tune&amp;display=block">
+    <link rel="stylesheet" href="{% static 'internships/css/home.css' %}?v=20261127-2">
+    {% if user.is_authenticated %}
+        {% include 'applications/notification_assets.html' %}
+    {% endif %}
+</head>
+<body>
+    <header class="page-grid navbar">
+        <a class="brand" href="{% url 'home' %}">
+            <span class="brand-mark material-symbols-outlined" aria-hidden="true">code</span>
+            КодСтарт
+        </a>
+
+        <div class="navbar-tools">
+            <div class="catalog-search" role="search" aria-label="Поиск стажировок">
+                <span class="search-icon material-symbols-outlined" aria-hidden="true">search</span>
+                <label class="visually-hidden" for="catalog-query">Название стажировки или компания</label>
+                <input type="search" id="catalog-query" name="q" form="catalog-filters"
+                       placeholder="Название или компания" value="{{ selected_query }}">
+                <button class="button button-primary search-submit" type="submit" form="catalog-filters">
+                    Найти
+                </button>
+            </div>
+
+            <nav class="account-nav" aria-label="Аккаунт">
+                <button class="icon-link theme-toggle" type="button" aria-label="Тёмная тема"
+                        aria-pressed="false" title="Тёмная тема" hidden>
+                    <span class="theme-moon material-symbols-outlined" aria-hidden="true">dark_mode</span>
+                    <span class="theme-sun material-symbols-outlined" aria-hidden="true">light_mode</span>
+                </button>
+                {% if user.is_authenticated %}
+                    {% include 'applications/notification_menu.html' %}
+                {% endif %}
+                <a class="icon-link profile-link" href="{% if user.is_authenticated %}{% url 'profile' %}{% else %}{% url 'login' %}{% endif %}"
+                   aria-label="{% if user.is_authenticated %}Мой профиль{% else %}Войти{% endif %}"
+                   title="{% if user.is_authenticated %}Мой профиль{% else %}Войти{% endif %}">
+                    <span class="material-symbols-outlined" aria-hidden="true">person</span>
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="page-grid main-container">
+        <aside class="filters" aria-labelledby="filters-title">
+            <h2 class="filters-title" id="filters-title">
+                <span class="material-symbols-outlined" aria-hidden="true">tune</span>
+                Фильтры
+            </h2>
+
+            <form class="filters-form" id="catalog-filters" method="get" action="{% url 'home' %}">
+                <div class="filter-field">
+                    <label for="language">Язык программирования</label>
+                    <div class="select-field">
+                        <select name="language" id="language">
+                            <option value="">Любой язык</option>
+                            {% for value, label in language_choices %}
+                                <option value="{{ value }}"{% if selected_language == value %} selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                        <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+                    </div>
+                </div>
+
+                <div class="filter-field">
+                    <span class="filter-label" id="city-label">Города</span>
+                    <button type="button" class="city-trigger" aria-haspopup="dialog" aria-controls="city-dialog"
+                            aria-labelledby="city-label city-selection">
+                        <span id="city-selection">{% if selected_cities|length > 1 %}Выбрано {{ selected_cities|length }}{% elif selected_cities %}{{ selected_cities.0 }}{% else %}Все города{% endif %}</span>
+                        <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+                    </button>
+                </div>
+
+                <div class="filter-field">
+                    <label for="course">Ваш курс</label>
+                    <div class="select-field">
+                        <select name="course" id="course">
+                            <option value="">Любой курс</option>
+                            {% for value, label in course_choices %}
+                                <option value="{{ value }}"{% if selected_course == value %} selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                        <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+                    </div>
+                </div>
+
+                <div class="filter-field">
+                    <label for="direction">Направление</label>
+                    <div class="select-field">
+                        <select name="direction" id="direction">
+                            <option value="">Любое</option>
+                            {% for value, label in direction_choices %}
+                                <option value="{{ value }}"{% if selected_direction == value %} selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                        <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+                    </div>
+                </div>
+
+                <details class="extra-filters"{% if has_extra_filters %} open{% endif %}>
+                    <summary>
+                        Дополнительные фильтры
+                        <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+                    </summary>
+                    <div class="extra-filter-fields">
+                        <div class="filter-field">
+                            <label for="schedule">График работы</label>
+                            <div class="select-field">
+                                <select name="schedule" id="schedule">
+                                    <option value="">Любой график</option>
+                                    {% for value, label in schedule_choices %}
+                                        <option value="{{ value }}"{% if selected_schedule == value %} selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                                <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+                            </div>
+                        </div>
+
+                        <div class="filter-field">
+                            <label for="work_format">Формат работы</label>
+                            <div class="select-field">
+                                <select name="work_format" id="work_format">
+                                    <option value="">Любой формат</option>
+                                    {% for value, label in format_choices %}
+                                        <option value="{{ value }}"{% if selected_work_format == value %} selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                                <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+                            </div>
+                        </div>
+                    </div>
+                </details>
+
+                <div class="filter-actions">
+                    <button class="button button-primary" type="submit">Применить фильтры</button>
+                    <a class="filter-reset" href="{% url 'home' %}{% if selected_query %}?q={{ selected_query|urlencode }}{% endif %}">Сбросить фильтры</a>
+                </div>
+            </form>
+        </aside>
+
+        <section class="internships" aria-labelledby="catalog-title">
+            {% if messages %}
+                <ul class="site-messages" aria-label="Сообщения">
+                    {% for message in messages %}
+                        <li>{{ message }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+
+            <div class="results-heading">
+                <h1 id="catalog-title">Объявления</h1>
+                <span>Найдено {{ internships|length }}</span>
+            </div>
+
+            <div class="results-list">
+                {% for internship in internships %}
+                    <article class="internship-card" aria-labelledby="internship-{{ internship.id }}">
+                        <div class="card-heading">
+                            <span class="company-mark material-symbols-outlined" aria-hidden="true">business_center</span>
+                            <div class="card-title">
+                                <h3 id="internship-{{ internship.id }}">{{ internship.title }}</h3>
+                                <p>{{ internship.company }}</p>
+                            </div>
+                            <p class="card-salary">
+                                <span class="salary-label">Зарплата</span>
+                                <strong>{{ internship.salary|floatformat:"0g" }}&nbsp;₽</strong>
+                            </p>
+                        </div>
+
+                        <dl class="card-facts">
+                            <div class="fact fact-direction">
+                                <dt class="visually-hidden">Направление</dt>
+                                <dd>{{ internship.get_direction_display }}</dd>
+                            </div>
+                            {% if internship.language and internship.language != internship.direction %}
+                                <div class="fact">
+                                    <dt class="visually-hidden">Язык программирования</dt>
+                                    <dd>{{ internship.get_language_display }}</dd>
+                                </div>
+                            {% endif %}
+                            {% if internship.minimum_course %}
+                                <div class="fact">
+                                    <dt class="visually-hidden">Курс обучения</dt>
+                                    <dd><span class="material-symbols-outlined" aria-hidden="true">school</span>От {{ internship.minimum_course }}-го курса</dd>
+                                </div>
+                            {% endif %}
+                            <div class="fact">
+                                <dt class="visually-hidden">Город</dt>
+                                <dd><span class="material-symbols-outlined" aria-hidden="true">location_on</span>{{ internship.city|default:"Город не указан" }}</dd>
+                            </div>
+                            <div class="fact">
+                                <dt class="visually-hidden">Формат работы</dt>
+                                <dd><span class="material-symbols-outlined" aria-hidden="true">laptop_chromebook</span>{{ internship.get_work_format_display }}</dd>
+                            </div>
+                            <div class="fact">
+                                <dt class="visually-hidden">График работы</dt>
+                                <dd><span class="material-symbols-outlined" aria-hidden="true">schedule</span>{{ internship.get_schedule_display }}</dd>
+                            </div>
+                            <div class="fact">
+                                <dt class="visually-hidden">Продолжительность</dt>
+                                <dd><span class="material-symbols-outlined" aria-hidden="true">calendar_month</span>{{ internship.get_duration_display }}</dd>
+                            </div>
+                        </dl>
+
+                        <div class="card-details">
+                            <div>
+                                <h4>Требования</h4>
+                                <p>{{ internship.requirements }}</p>
+                            </div>
+                            <div>
+                                <h4>Условия стажировки</h4>
+                                <p>{{ internship.conditions }}</p>
+                            </div>
+                        </div>
+
+                        {% if internship.practice_available or user.is_authenticated and user.role == 'applicant' %}
+                            <div class="card-footer">
+                                {% if internship.practice_available %}
+                                    <p class="practice-label">
+                                        <span class="material-symbols-outlined" aria-hidden="true">school</span>
+                                        Подходит для производственной практики
+                                    </p>
+                                {% endif %}
+                                {% if user.is_authenticated and user.role == 'applicant' %}
+                                    <form method="post" action="{% url 'apply_internship' internship.id %}">
+                                        {% csrf_token %}
+                                        <button class="button button-primary" type="submit">Откликнуться</button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    </article>
+                {% empty %}
+                    <div class="empty-state">
+                        <span class="empty-mark material-symbols-outlined" aria-hidden="true">search_off</span>
+                        {% if selected_query or has_filters %}
+                            <h3>Стажировки не найдены</h3>
+                            <p>Попробуйте изменить запрос или фильтры.</p>
+                        {% else %}
+                            <h3>Пока стажировок нет</h3>
+                            <p>Загляни сюда позже!</p>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
+    </main>
+
+    <dialog class="city-dialog" id="city-dialog" aria-labelledby="city-dialog-title">
+        <div class="city-dialog-header">
+            <div class="city-dialog-heading">
+                <h2 id="city-dialog-title">Выберите города</h2>
+                <button type="button" class="icon-link city-close" aria-label="Закрыть выбор городов">
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                </button>
+            </div>
+            <div class="city-search">
+                <span class="material-symbols-outlined" aria-hidden="true">search</span>
+                <label class="visually-hidden" for="city-search">Поиск по городам</label>
+                <input type="search" id="city-search" placeholder="Поиск по городам" autocomplete="off">
+            </div>
+            <div class="city-list-heading">
+                <h3 id="city-list-title">Популярные города</h3>
+                <p class="city-count" aria-live="polite">Выбрано {{ selected_cities|length }}</p>
+            </div>
+        </div>
+        <div class="city-options" aria-labelledby="city-list-title">
+            {% for city in city_choices %}
+                <label class="city-option">
+                    <input type="checkbox" form="catalog-filters" name="city" value="{{ city }}"{% if city in selected_cities %} checked{% endif %}>
+                    <span>{{ city }}</span>
+                </label>
+            {% endfor %}
+            <p class="city-empty" role="status" hidden>Города не найдены</p>
+        </div>
+        <div class="city-dialog-actions">
+            <button type="button" class="button city-clear"{% if not selected_cities %} disabled{% endif %}>Очистить</button>
+            <button type="submit" form="catalog-filters" class="button button-primary">Применить</button>
+        </div>
+    </dialog>
+</body>
+</html>

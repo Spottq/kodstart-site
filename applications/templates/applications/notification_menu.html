@@ -1,0 +1,19 @@
+<details class="notification-menu" data-notifications-url="{% url 'my_notifications' %}"
+         {% if request.GET.notifications == '1' %}open{% endif %}>
+    <summary class="icon-link notification-trigger" aria-controls="notification-panel"
+             aria-label="Уведомления{% if unread_notifications_count > 0 %}, непрочитанных {{ unread_notifications_count }}{% endif %}"
+             title="Уведомления">
+        <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
+        <span class="notification-count" aria-hidden="true"{% if not unread_notifications_count %} hidden{% endif %}>{{ unread_notifications_count }}</span>
+    </summary>
+    <section class="notification-panel" id="notification-panel" aria-labelledby="notification-title">
+        <div class="notification-header">
+            <h2 id="notification-title">Уведомления</h2>
+            <button class="icon-link notification-close" type="button" aria-label="Закрыть уведомления">
+                <span class="material-symbols-outlined" aria-hidden="true">close</span>
+            </button>
+        </div>
+        <p class="notification-feedback" role="status" hidden></p>
+        <div class="notification-content" tabindex="-1"></div>
+    </section>
+</details>

@@ -1,0 +1,7 @@
+<nav class="workspace-tabs" aria-label="Кабинет студента">
+    {% with page=request.resolver_match.url_name %}
+        <a href="{% url 'profile' %}"{% if page == 'profile' %} aria-current="page"{% endif %}>Профиль</a>
+        <a href="{% url 'resume' %}"{% if page == 'resume' %} aria-current="page"{% endif %}>Резюме</a>
+        <a href="{% url 'my_applications' %}"{% if page == 'my_applications' %} aria-current="page"{% endif %}>Отклики</a>
+    {% endwith %}
+</nav>

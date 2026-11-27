@@ -1,0 +1,70 @@
+{% extends 'internships/employer_base.html' %}
+
+{% block title %}Отклики — КодСтарт{% endblock %}
+
+{% block employer_content %}
+    <div class="workspace-heading">
+        <div>
+            <h1>Отклики на стажировки</h1>
+            {% if internship %}<p>{{ internship.title }}</p>{% endif %}
+        </div>
+        {% if internship %}<a class="button button-outline" href="{% url 'employer_applications' %}">Все отклики</a>{% endif %}
+    </div>
+
+    <div class="workspace-list">
+        {% for application in applications %}
+            {% with candidate=application.applicant resume=application.applicant.resume %}
+                <article class="surface-panel workspace-card" aria-labelledby="application-{{ application.pk }}">
+                    <div class="workspace-card-heading">
+                        <div>
+                            <h2 id="application-{{ application.pk }}">{{ candidate.full_name|default:candidate.username }}</h2>
+                            <p>{{ application.internship.title }} · {{ application.created_at|date:"d.m.Y" }}</p>
+                            {% if candidate.email %}<a href="mailto:{{ candidate.email }}">{{ candidate.email }}</a>{% endif %}
+                        </div>
+                        <span class="status-chip">{{ application.get_status_display }}</span>
+                    </div>
+
+                    <details class="candidate-resume">
+                        <summary>Резюме кандидата</summary>
+                        {% if resume %}
+                            <dl class="account-details candidate-details">
+                                <div><dt>Учебное заведение</dt><dd>{{ resume.education|default:"Не указано" }}</dd></div>
+                                <div><dt>Специальность</dt><dd>{{ resume.specialty|default:"Не указана" }}</dd></div>
+                                <div><dt>Курс</dt><dd>{{ resume.course|default:"Не указан" }}</dd></div>
+                                <div><dt>Год окончания</dt><dd>{{ resume.graduation_year|default:"Не указан" }}</dd></div>
+                                <div><dt>Направление</dt><dd>{{ resume.direction|default:"Не указано" }}</dd></div>
+                                <div><dt>Опыт и проекты</dt><dd>{{ resume.experience|default:"Не указано" }}</dd></div>
+                                <div><dt>О себе</dt><dd>{{ resume.about|default:"Не указано" }}</dd></div>
+                            </dl>
+                            {% if resume.resume_link %}
+                                <a href="{{ resume.resume_link }}" target="_blank" rel="noopener noreferrer">Открыть ссылку на резюме</a>
+                            {% endif %}
+                        {% else %}
+                            <p>Резюме кандидата пока не заполнено.</p>
+                        {% endif %}
+                    </details>
+
+                    <form class="status-form" method="post" action="{% url 'update_application_status' application.id %}">
+                        {% csrf_token %}
+                        {% if internship %}<input type="hidden" name="from_internship" value="1">{% endif %}
+                        <div class="form-field">
+                            <label for="status-{{ application.pk }}">Изменить статус</label>
+                            <select id="status-{{ application.pk }}" name="status">
+                                {% for value, label in application.STATUS_CHOICES %}
+                                    <option value="{{ value }}"{% if application.status == value %} selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <button class="button button-primary" type="submit">Сохранить статус</button>
+                    </form>
+                </article>
+            {% endwith %}
+        {% empty %}
+            <div class="empty-state">
+                <span class="empty-mark material-symbols-outlined" aria-hidden="true">inbox</span>
+                <h2>Откликов пока нет</h2>
+                <p>Здесь будут заявки студентов на ваши стажировки.</p>
+            </div>
+        {% endfor %}
+    </div>
+{% endblock %}

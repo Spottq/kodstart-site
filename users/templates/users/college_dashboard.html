@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Кабинет колледжа - КодСтарт</title>
+</head>
+<body>
+    <header>
+        <a href="/">КодСтарт</a>
+        <a href="{% url 'profile' %}">Мой профиль</a>
+    </header>
+    <main>
+        <h1>Кабинет колледжа</h1>
+        {% if college_profile %}
+            <h2>{{ college_profile.college_name }}</h2>
+        {% else %}
+            <p>Профиль колледжа пока не заполнен.</p>
+        {% endif %}
+        {% if messages %}
+            {% for message in messages %}
+                <p>{{ message }}</p>
+            {% endfor %}
+        {% endif %}
+        <h2>Стажировки на проверку</h2>
+        {% for internship in internships %}
+            <article>
+                <h3>{{ internship.title }}</h3>
+                <p><strong>Компания:</strong> {{ internship.company }}</p>
+                <p><strong>Город:</strong> {{ internship.city|default:"Не указан" }}</p>
+                <p><strong>Направление:</strong> {{ internship.get_direction_display }}</p>
+                <p><strong>Условия:</strong> {{ internship.conditions }}</p>
+                <p><strong>Требования:</strong> {{ internship.requirements }}</p>
+                <p><strong>Статус:</strong> {{ internship.get_practice_status_display }}</p>
+                <form method="POST"
+                      action="{% url 'update_practice_status' internship.id %}">
+                    {% csrf_token %}
+                    <button type="submit" name="status" value="approved">
+                        Подтвердить
+                    </button>
+                    <button type="submit" name="status" value="rejected">
+                        Отклонить
+                    </button>
+                </form>
+            </article>
+            <hr>
+        {% empty %}
+            <p>Пока нет стажировок, ожидающих проверки.</p>
+        {% endfor %}
+    </main>
+</body>
+</html>

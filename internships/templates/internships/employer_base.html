@@ -1,0 +1,17 @@
+{% extends 'users/workspace_base.html' %}
+
+{% block content %}
+    <nav class="workspace-tabs" aria-label="Кабинет работодателя">
+        {% with page=request.resolver_match.url_name %}
+            <a href="{% url 'my_internships' %}"{% if page == 'my_internships' or page == 'create_internship' or page == 'edit_internship' %} aria-current="page"{% endif %}>
+                <span class="material-symbols-outlined" aria-hidden="true">business_center</span>
+                Объявления
+            </a>
+            <a href="{% url 'employer_applications' %}"{% if page == 'employer_applications' or page == 'internship_applications' %} aria-current="page"{% endif %}>
+                <span class="material-symbols-outlined" aria-hidden="true">inbox</span>
+                Отклики
+            </a>
+        {% endwith %}
+    </nav>
+    {% block employer_content %}{% endblock %}
+{% endblock %}

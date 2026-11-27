@@ -1,0 +1,593 @@
+:root {
+    --danger: #9d382c;
+}
+
+:root[data-theme="dark"] {
+    --danger: #ffab9d;
+}
+
+.workspace-width {
+    width: 100%;
+    padding-inline: var(--page-gutter);
+}
+
+.workspace-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding-block: 1.5rem;
+}
+
+.catalog-link {
+    padding: .625rem .75rem;
+    border-radius: .625rem;
+    color: var(--muted);
+    font-size: .9375rem;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.catalog-link:hover {
+    background: var(--surface-muted);
+    color: var(--ink);
+}
+
+.workspace-main {
+    padding-block: 1rem 4rem;
+}
+
+.surface-panel {
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+}
+
+.workspace-main h1 {
+    margin: 0;
+    font-size: clamp(1.75rem, 4vw, 2.75rem);
+    font-weight: 780;
+    letter-spacing: -.045em;
+    line-height: 1.12;
+    overflow-wrap: anywhere;
+}
+
+.auth-panel {
+    padding: clamp(1.25rem, 4vw, 3rem);
+}
+
+.login-panel {
+    width: min(100%, 34rem);
+    margin: clamp(.5rem, 4.5vw, 3.75rem) auto 0;
+}
+
+.intro-mark {
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: .875rem;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 1.5rem;
+}
+
+.role-switch {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .25rem;
+    margin-block: 1.375rem 1.25rem;
+    padding: .25rem;
+    border: 1px solid var(--line);
+    border-radius: .875rem;
+    background: var(--surface-muted);
+}
+
+.role-switch a,
+.workspace-tabs a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .375rem;
+    min-height: 2.75rem;
+    padding: .375rem .5rem;
+    border-radius: .625rem;
+    color: var(--muted);
+    font-size: .875rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-decoration: none;
+}
+
+.role-switch a:hover,
+.workspace-tabs a:hover {
+    background: var(--surface);
+    color: var(--ink);
+}
+
+.role-switch a[aria-current],
+.workspace-tabs a[aria-current] {
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+
+.role-switch .material-symbols-outlined,
+.workspace-tabs .material-symbols-outlined,
+.workspace-main .button .material-symbols-outlined {
+    font-size: 1.125rem;
+}
+
+.auth-mode {
+    margin: -.25rem 0 1rem;
+    color: var(--muted);
+}
+
+.account-form {
+    display: grid;
+    gap: 1rem;
+}
+
+.form-field {
+    display: grid;
+    align-content: start;
+    gap: .375rem;
+    min-width: 0;
+}
+
+.form-field label,
+.form-field legend,
+.checkbox-field label {
+    font-size: .875rem;
+    font-weight: 680;
+}
+
+.form-field :is(input:not([type="checkbox"]), select, textarea) {
+    width: 100%;
+    min-width: 0;
+    min-height: 2.875rem;
+    padding: .625rem .75rem;
+    border: 1px solid var(--control-line);
+    border-radius: .6875rem;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+}
+
+.form-field select {
+    padding-inline-end: 1.25rem;
+}
+
+.form-field textarea {
+    min-height: 6rem;
+    resize: vertical;
+}
+
+.form-field input::placeholder {
+    color: var(--muted);
+    opacity: 1;
+}
+
+.form-field :is(input, select, textarea):hover {
+    border-color: var(--control-hover);
+}
+
+.form-field [aria-invalid="true"] {
+    border-color: var(--danger);
+}
+
+.form-field .helptext {
+    color: var(--muted);
+    font-size: .875rem;
+}
+
+.workspace-main .errorlist {
+    margin: 0;
+    padding: 0;
+    color: var(--danger);
+    font-size: .875rem;
+    font-weight: 650;
+    list-style: none;
+}
+
+.workspace-main .errorlist.nonfield {
+    padding: .75rem;
+    border: 1px solid var(--line);
+    border-radius: .625rem;
+    background: var(--surface-muted);
+}
+
+.password-field {
+    position: relative;
+}
+
+.form-field .password-field input {
+    padding-inline-end: 3rem;
+}
+
+.password-toggle {
+    position: absolute;
+    inset: .125rem .125rem .125rem auto;
+    width: 2.625rem;
+    height: auto;
+    border: 0;
+    border-radius: .625rem;
+    background: transparent;
+}
+
+.password-toggle[hidden],
+.college-fields[hidden] {
+    display: none;
+}
+
+.account-submit {
+    min-height: 3rem;
+    margin-top: .125rem;
+}
+
+.auth-links {
+    margin: 1.125rem 0 0;
+    color: var(--muted);
+    font-size: .875rem;
+}
+
+.auth-links p {
+    margin: 0 0 .375rem;
+}
+
+.auth-links a,
+.workspace-card-heading a,
+.candidate-resume a {
+    color: var(--green);
+    font-weight: 650;
+    text-underline-offset: .1875em;
+}
+
+.registration-panel {
+    width: min(100%, 35rem);
+    margin-inline: auto;
+}
+
+.registration-panel h1,
+.editor-panel h1 {
+    margin-bottom: 1.5rem;
+}
+
+.college-fields {
+    display: grid;
+    gap: .75rem;
+    min-width: 0;
+    margin: 0;
+    padding: .875rem;
+    border: 1px solid var(--line);
+    border-radius: .6875rem;
+}
+
+.college-fields legend {
+    padding-inline: .375rem;
+    font-weight: 700;
+}
+
+.workspace-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .375rem;
+    width: fit-content;
+    margin-bottom: 1.25rem;
+    padding: .25rem;
+    border: 1px solid var(--line);
+    border-radius: .875rem;
+    background: var(--surface-muted);
+}
+
+.workspace-tabs a {
+    padding-inline: .875rem;
+}
+
+.workspace-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .875rem;
+    margin: 0 0 1rem;
+    padding: clamp(1.125rem, 3vw, 2rem);
+    border: 1px solid var(--hero-line);
+    border-radius: var(--radius);
+    background-color: var(--hero);
+}
+
+.workspace-heading p,
+.workspace-card-heading p,
+.profile-identity p {
+    margin: .375rem 0 0;
+    color: var(--muted);
+}
+
+.workspace-main .button {
+    gap: .4375rem;
+    text-decoration: none;
+}
+
+.button-outline {
+    border-color: var(--control-line);
+    background: var(--surface);
+    color: var(--ink);
+}
+
+.button-outline:hover,
+.button-text:hover {
+    background: var(--surface-muted);
+}
+
+.button-text {
+    background: transparent;
+}
+
+.button-danger {
+    color: var(--danger);
+}
+
+.workspace-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .75rem;
+    margin: 0 0 1.5rem;
+}
+
+.workspace-stats div {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-width: 0;
+    padding: clamp(.75rem, 2vw, 1.125rem);
+}
+
+.workspace-stats dt,
+.account-details dt {
+    color: var(--muted);
+    font-size: .875rem;
+}
+
+.workspace-stats dd {
+    margin: .25rem 0 0;
+    color: var(--ink);
+    font-size: 1.625rem;
+    font-weight: 750;
+    line-height: 1.15;
+}
+
+.workspace-list {
+    display: grid;
+    gap: .75rem;
+}
+
+.workspace-list h2,
+.workspace-card h2,
+.workspace-card h3 {
+    margin: 0;
+    font-size: 1.25rem;
+    letter-spacing: -.03em;
+    line-height: 1.25;
+}
+
+.workspace-card {
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+    padding: clamp(1rem, 3vw, 1.5rem);
+    overflow-wrap: anywhere;
+}
+
+.workspace-card-heading,
+.workspace-card-actions,
+.form-actions,
+.status-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .625rem;
+}
+
+.workspace-card-heading {
+    align-items: start;
+    justify-content: space-between;
+}
+
+.workspace-card-actions,
+.form-actions {
+    padding-top: .875rem;
+    border-top: 1px solid var(--line);
+}
+
+.status-chip {
+    padding: .25rem .625rem;
+    border-radius: .5rem;
+    background: var(--surface-muted);
+    color: var(--muted);
+    font-size: .875rem;
+    font-weight: 650;
+}
+
+.status-active {
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+
+.editor-panel {
+    max-width: 58rem;
+    padding: clamp(1rem, 3vw, 2rem);
+}
+
+.editor-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 1.25rem;
+}
+
+.editor-form > :is(.errorlist, .form-actions, .checkbox-field, [data-field="title"], [data-field="requirements"], [data-field="conditions"]) {
+    grid-column: 1 / -1;
+}
+
+.checkbox-field label {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    min-height: 2.75rem;
+}
+
+.checkbox-field input {
+    width: 1.125rem;
+    height: 1.125rem;
+    margin: 0;
+    accent-color: var(--focus);
+}
+
+.profile-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 1rem;
+}
+
+.profile-identity {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+}
+
+.profile-identity h1 {
+    font-size: clamp(1.375rem, 3vw, 2rem);
+}
+
+.account-details {
+    display: grid;
+    gap: .625rem;
+    margin: 0;
+}
+
+.account-details dd {
+    margin: 0;
+    font-weight: 650;
+    white-space: pre-line;
+}
+
+.profile-shortcuts a {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    padding: .625rem .75rem;
+    border-radius: .625rem;
+    background: var(--surface-muted);
+    text-decoration: none;
+}
+
+.profile-shortcuts a:hover {
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+
+.candidate-resume {
+    padding: .75rem 0;
+    border-block: 1px solid var(--line);
+}
+
+.candidate-resume summary {
+    color: var(--green);
+    cursor: pointer;
+    font-weight: 650;
+}
+
+.candidate-details {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    margin-block: .75rem;
+}
+
+.status-form {
+    align-items: end;
+}
+
+.status-form .button {
+    min-height: 2.875rem;
+}
+
+.resume-grid,
+.resume-fields {
+    display: grid;
+    gap: 1rem;
+}
+
+.resume-grid {
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+    align-items: start;
+}
+
+.resume-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.resume-grid > .errorlist,
+.resume-wide {
+    grid-column: 1 / -1;
+}
+
+.resume-heading {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+}
+
+.resume-heading .material-symbols-outlined {
+    color: var(--green);
+}
+
+.resume-experience dd {
+    max-inline-size: 72ch;
+}
+
+.resume-link {
+    justify-self: start;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :where(.surface-panel, .role-switch, .role-switch a,
+           .account-form :is(input, select, textarea), .workspace-tabs, .workspace-tabs a, .workspace-heading,
+           .workspace-heading p, .workspace-card-heading p, .button-outline, .status-chip, .profile-shortcuts a) {
+        transition: background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out;
+    }
+}
+
+@media (width < 760px) {
+    .profile-layout,
+    .resume-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (width < 520px) {
+    .workspace-header {
+        padding-block: 1rem;
+    }
+
+    .catalog-link {
+        display: none;
+    }
+
+    .editor-form {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .workspace-stats {
+        gap: .375rem;
+    }
+
+    .workspace-stats dt {
+        line-height: 1.25;
+    }
+}
+
+@media (width < 350px) {
+    .role-switch .material-symbols-outlined {
+        display: none;
+    }
+}

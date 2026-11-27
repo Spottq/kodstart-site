@@ -1,0 +1,25 @@
+{% extends 'internships/employer_base.html' %}
+
+{% block employer_content %}
+    <section class="surface-panel editor-panel" aria-labelledby="editor-title">
+        <h1 id="editor-title">{% block editor_title %}{% endblock %}</h1>
+        <form class="account-form editor-form" method="post">
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+            {% for field in form %}
+                {% if field.field.widget.input_type == 'checkbox' %}
+                    <div class="checkbox-field">
+                        <label for="{{ field.id_for_label }}">{{ field }} {{ field.label }}</label>
+                        {{ field.errors }}
+                    </div>
+                {% else %}
+                    <div class="form-field" data-field="{{ field.name }}">{{ field.as_field_group }}</div>
+                {% endif %}
+            {% endfor %}
+            <div class="form-actions">
+                <button class="button button-primary" type="submit">{% block editor_submit %}{% endblock %}</button>
+                <a class="button button-outline" href="{% url 'my_internships' %}">Отмена</a>
+            </div>
+        </form>
+    </section>
+{% endblock %}

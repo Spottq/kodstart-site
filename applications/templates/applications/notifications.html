@@ -1,0 +1,37 @@
+<div data-unread-count="{{ unread_notifications_count }}">
+    {% if notifications %}
+        <ul class="notification-list">
+            {% for notification in notifications %}
+                <li class="notification-item{% if not notification.is_read %} notification-unread{% endif %}">
+                    <div class="notification-meta">
+                        <time datetime="{{ notification.created_at|date:'c' }}">{{ notification.created_at|date:"d.m.Y H:i" }}</time>
+                        {% if not notification.is_read %}<span class="notification-new">Новое</span>{% endif %}
+                    </div>
+                    <p>{{ notification.message }}</p>
+                    <div class="notification-actions">
+                        {% if notification.link %}<a href="{{ notification.link }}">Перейти</a>{% endif %}
+                        {% if not notification.is_read %}
+                            <form class="notification-mark" method="post" action="{% url 'read_notification' notification.pk %}">
+                                {% csrf_token %}
+                                <button type="submit">Отметить прочитанным</button>
+                            </form>
+                        {% endif %}
+                    </div>
+                </li>
+            {% endfor %}
+        </ul>
+        {% if notifications.has_other_pages %}
+            <nav class="notification-pages" aria-label="Страницы уведомлений">
+                {% if notifications.has_previous %}
+                    <button class="button notification-action" type="button" data-notification-page="{{ notifications.previous_page_number }}">Новее</button>
+                {% endif %}
+                <span>{{ notifications.number }} из {{ notifications.paginator.num_pages }}</span>
+                {% if notifications.has_next %}
+                    <button class="button notification-action" type="button" data-notification-page="{{ notifications.next_page_number }}">Старее</button>
+                {% endif %}
+            </nav>
+        {% endif %}
+    {% else %}
+        <p class="notification-empty">У вас пока нет уведомлений.</p>
+    {% endif %}
+</div>

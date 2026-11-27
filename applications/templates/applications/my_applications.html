@@ -1,0 +1,32 @@
+{% extends 'users/workspace_base.html' %}
+
+{% block title %}Мои отклики — КодСтарт{% endblock %}
+
+{% block content %}
+    {% include 'users/student_tabs.html' %}
+    <section class="workspace-heading" aria-labelledby="applications-title">
+        <h1 id="applications-title">Мои отклики</h1>
+        <a class="button button-primary" href="{% url 'home' %}">Каталог стажировок</a>
+    </section>
+
+    <div class="workspace-list">
+        {% for application in applications %}
+            <article class="surface-panel workspace-card">
+                <div class="workspace-card-heading">
+                    <div>
+                        <h2>{{ application.internship.title }}</h2>
+                        <p>{{ application.internship.company }}{% if application.internship.city %} · {{ application.internship.city }}{% endif %}</p>
+                        <p>Отклик от <time datetime="{{ application.created_at|date:'c' }}">{{ application.created_at|date:"d.m.Y" }}</time></p>
+                    </div>
+                    <span class="status-chip">{{ application.get_status_display }}</span>
+                </div>
+            </article>
+        {% empty %}
+            <div class="empty-state">
+                <span class="empty-mark material-symbols-outlined" aria-hidden="true">inbox</span>
+                <h2>Откликов пока нет</h2>
+                <p>Здесь появятся стажировки, на которые вы откликнулись.</p>
+            </div>
+        {% endfor %}
+    </div>
+{% endblock %}

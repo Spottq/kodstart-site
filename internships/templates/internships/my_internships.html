@@ -1,0 +1,65 @@
+{% extends 'internships/employer_base.html' %}
+
+{% block title %}Кабинет работодателя — КодСтарт{% endblock %}
+
+{% block employer_content %}
+    <section class="workspace-heading" aria-labelledby="employer-title">
+        <div>
+            <h1 id="employer-title">Кабинет работодателя</h1>
+            <p>Публикуйте стажировки и подбирайте кандидатов.</p>
+        </div>
+        <a class="button button-primary" href="{% url 'create_internship' %}">
+            <span class="material-symbols-outlined" aria-hidden="true">add</span>
+            Создать объявление
+        </a>
+    </section>
+
+    <dl class="workspace-stats">
+        <div class="surface-panel"><dt>Все объявления</dt><dd>{{ internships|length }}</dd></div>
+        <div class="surface-panel"><dt>Опубликовано</dt><dd>{{ published_count }}</dd></div>
+        <div class="surface-panel"><dt>Получено откликов</dt><dd>{{ application_count }}</dd></div>
+    </dl>
+
+    <section class="workspace-list" aria-labelledby="listings-title">
+        <h2 id="listings-title">Мои стажировки</h2>
+        {% for internship in internships %}
+            <article class="surface-panel workspace-card" aria-labelledby="listing-{{ internship.pk }}">
+                <div class="workspace-card-heading">
+                    <div>
+                        <h3 id="listing-{{ internship.pk }}">{{ internship.title }}</h3>
+                        <p>{{ internship.company }}{% if internship.city %} · {{ internship.city }}{% endif %} · {{ internship.get_work_format_display }}</p>
+                    </div>
+                    <span class="status-chip{% if internship.is_published %} status-active{% endif %}">
+                        {% if internship.is_published %}Опубликовано{% else %}Снято с публикации{% endif %}
+                    </span>
+                </div>
+                <div class="workspace-card-actions">
+                    <a class="button button-outline" href="{% url 'internship_applications' internship.id %}">
+                        <span class="material-symbols-outlined" aria-hidden="true">inbox</span>
+                        Отклики · {{ internship.application_count }}
+                    </a>
+                    <a class="button button-outline" href="{% url 'edit_internship' internship.id %}">Редактировать</a>
+                    <form method="post" action="{% url 'set_internship_publication' internship.id %}">
+                        {% csrf_token %}
+                        {% if internship.is_published %}
+                            <button class="button button-outline" type="submit" name="publication" value="unpublish">Снять с публикации</button>
+                        {% else %}
+                            <button class="button button-primary" type="submit" name="publication" value="publish">Опубликовать</button>
+                        {% endif %}
+                    </form>
+                    <form method="post" action="{% url 'delete_internship' internship.id %}"
+                          onsubmit="return confirm('Удалить стажировку и все её отклики?');">
+                        {% csrf_token %}
+                        <button class="button button-text button-danger" type="submit">Удалить</button>
+                    </form>
+                </div>
+            </article>
+        {% empty %}
+            <div class="empty-state">
+                <span class="empty-mark material-symbols-outlined" aria-hidden="true">business_center</span>
+                <h3>Объявлений пока нет</h3>
+                <p>Создайте стажировку, чтобы кандидаты увидели её в каталоге.</p>
+            </div>
+        {% endfor %}
+    </section>
+{% endblock %}
