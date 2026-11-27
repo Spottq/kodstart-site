@@ -2,6 +2,7 @@ from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
@@ -136,6 +137,27 @@ class CatalogSearchTests(TestCase):
         )
         self.assertContains(response, 'name="city" value="Москва" checked')
         self.assertContains(response, 'name="city" value="Казань" checked')
+
+    def test_employer_city_picker_uses_the_catalog_choices(self):
+        self.client.force_login(self.developer.employer)
+
+        response = self.client.get(reverse('create_internship'))
+
+        self.assertContains(response, 'type="radio" form="internship-editor" name="city"', count=15)
+        self.assertContains(response, 'name="city" value="Санкт-Петербург"')
+        self.assertContains(response, 'class="button button-primary city-confirm"')
+
+    def test_employer_city_field_preserves_only_its_own_legacy_city(self):
+        legacy_city = 'Старый город'
+        self.developer.city = legacy_city
+
+        new_city_field = InternshipForm().fields['city']
+        self.assertEqual(new_city_field.clean(''), '')
+        with self.assertRaises(ValidationError):
+            new_city_field.clean(legacy_city)
+
+        saved_city_field = InternshipForm(instance=self.developer).fields['city']
+        self.assertEqual(saved_city_field.clean(legacy_city), legacy_city)
 
     def test_applicant_can_apply_from_the_catalog(self):
         applicant = get_user_model().objects.create_user(username='applicant', role='applicant')

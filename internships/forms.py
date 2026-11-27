@@ -2,8 +2,16 @@ from django import forms
 from .models import Internship
 
 class InternshipForm(forms.ModelForm):
+    city = forms.ChoiceField(label='Город', required=False)
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        city_choices = [('', 'Город не указан'), *Internship.CITY_CHOICES]
+        saved_city = self.instance.city
+        if saved_city and (saved_city, saved_city) not in city_choices:
+            city_choices.append((saved_city, saved_city))
+        self.fields['city'].choices = city_choices
+
         minimum_course = self.fields['minimum_course']
         allowed_courses = {value for value, _ in Internship.COURSE_CHOICES}
         minimum_course.choices = [
@@ -33,7 +41,6 @@ class InternshipForm(forms.ModelForm):
             'title': 'Название стажировки',
             'company': 'Название компании',
             'direction': 'IT-направление',
-            'city': 'Город',
             'salary': 'Зарплата в месяц',
             'duration': 'Продолжительность',
             'work_format': 'Формат работы',

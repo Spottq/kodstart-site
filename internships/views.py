@@ -10,25 +10,6 @@ from .models import Internship
 from .forms import InternshipForm
 
 
-CATALOG_CITIES = (
-    'Москва',
-    'Санкт-Петербург',
-    'Новосибирск',
-    'Екатеринбург',
-    'Казань',
-    'Красноярск',
-    'Нижний Новгород',
-    'Челябинск',
-    'Уфа',
-    'Краснодар',
-    'Самара',
-    'Ростов-на-Дону',
-    'Омск',
-    'Воронеж',
-    'Пермь',
-)
-
-
 def filter_catalog_text(internships, values, *fields):
     is_sqlite = connections[internships.db].vendor == 'sqlite'
     lookup = 'iregex' if is_sqlite else 'icontains'
@@ -48,7 +29,7 @@ def home(request):
     courses = {str(value): value for value, _ in Internship.COURSE_CHOICES}
     course = courses.get(request.GET.get('course', ''))
     requested_cities = {city.strip().casefold() for city in request.GET.getlist('city')}
-    selected_cities = [city for city in CATALOG_CITIES if city.casefold() in requested_cities]
+    selected_cities = [city for city, _ in Internship.CITY_CHOICES if city.casefold() in requested_cities]
     schedule = request.GET.get('schedule', '')
     work_format = request.GET.get('work_format', '')
     if query:
@@ -77,7 +58,7 @@ def home(request):
         'selected_language': language,
         'selected_course': course,
         'selected_cities': selected_cities,
-        'city_choices': CATALOG_CITIES,
+        'city_choices': Internship.CITY_CHOICES,
         'selected_schedule': schedule,
         'selected_work_format': work_format,
         'direction_choices': Internship.DIRECTION_CHOICES,

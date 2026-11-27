@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>КодСтарт</title>
     <script src="{% static 'internships/js/theme.js' %}"></script>
-    <script src="{% static 'internships/js/city-filter.js' %}?v=20261127-1" defer></script>
+    <script src="{% static 'internships/js/city-picker.js' %}" defer></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&amp;icon_names=business_center,calendar_month,close,code,dark_mode,expand_more,laptop_chromebook,light_mode,location_on,notifications,person,schedule,school,search,search_off,tune&amp;display=block">
@@ -73,12 +73,7 @@
                 </div>
 
                 <div class="filter-field">
-                    <span class="filter-label" id="city-label">Города</span>
-                    <button type="button" class="city-trigger" aria-haspopup="dialog" aria-controls="city-dialog"
-                            aria-labelledby="city-label city-selection">
-                        <span id="city-selection">{% if selected_cities|length > 1 %}Выбрано {{ selected_cities|length }}{% elif selected_cities %}{{ selected_cities.0 }}{% else %}Все города{% endif %}</span>
-                        <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
-                    </button>
+                    {% include 'internships/city_trigger.html' with selected_cities=selected_cities only %}
                 </div>
 
                 <div class="filter-field">
@@ -256,37 +251,6 @@
         </section>
     </main>
 
-    <dialog class="city-dialog" id="city-dialog" aria-labelledby="city-dialog-title">
-        <div class="city-dialog-header">
-            <div class="city-dialog-heading">
-                <h2 id="city-dialog-title">Выберите города</h2>
-                <button type="button" class="icon-link city-close" aria-label="Закрыть выбор городов">
-                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
-                </button>
-            </div>
-            <div class="city-search">
-                <span class="material-symbols-outlined" aria-hidden="true">search</span>
-                <label class="visually-hidden" for="city-search">Поиск по городам</label>
-                <input type="search" id="city-search" placeholder="Поиск по городам" autocomplete="off">
-            </div>
-            <div class="city-list-heading">
-                <h3 id="city-list-title">Популярные города</h3>
-                <p class="city-count" aria-live="polite">Выбрано {{ selected_cities|length }}</p>
-            </div>
-        </div>
-        <div class="city-options" aria-labelledby="city-list-title">
-            {% for city in city_choices %}
-                <label class="city-option">
-                    <input type="checkbox" form="catalog-filters" name="city" value="{{ city }}"{% if city in selected_cities %} checked{% endif %}>
-                    <span>{{ city }}</span>
-                </label>
-            {% endfor %}
-            <p class="city-empty" role="status" hidden>Города не найдены</p>
-        </div>
-        <div class="city-dialog-actions">
-            <button type="button" class="button city-clear"{% if not selected_cities %} disabled{% endif %}>Очистить</button>
-            <button type="submit" form="catalog-filters" class="button button-primary">Применить</button>
-        </div>
-    </dialog>
+    {% include 'internships/city_dialog.html' with city_form='catalog-filters' city_choices=city_choices selected_cities=selected_cities only %}
 </body>
 </html>

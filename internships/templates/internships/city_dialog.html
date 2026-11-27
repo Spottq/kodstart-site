@@ -1,0 +1,42 @@
+<dialog class="city-dialog" id="city-dialog" aria-labelledby="city-dialog-title">
+    <div class="city-dialog-header">
+        <div class="city-dialog-heading">
+            <h2 id="city-dialog-title">{% if single_city %}Выберите город{% else %}Выберите города{% endif %}</h2>
+            <button type="button" class="icon-link city-close" aria-label="Закрыть выбор городов">
+                <span class="material-symbols-outlined" aria-hidden="true">close</span>
+            </button>
+        </div>
+        <div class="city-search">
+            <span class="material-symbols-outlined" aria-hidden="true">search</span>
+            <label class="visually-hidden" for="city-search">Поиск по городам</label>
+            <input type="search" id="city-search" placeholder="Поиск по городам" autocomplete="off">
+        </div>
+        <div class="city-list-heading">
+            <h3 id="city-list-title">Популярные города</h3>
+            {% if not single_city %}<p class="city-count" aria-live="polite">Выбрано {{ selected_cities|length }}</p>{% endif %}
+        </div>
+    </div>
+    <div class="city-options" aria-labelledby="city-list-title">
+        {% for city, label in city_choices %}
+            {% if city %}
+                <label class="city-option">
+                    {% if single_city %}
+                        <input type="radio" form="{{ city_form }}" name="city" value="{{ city }}"{% if city == selected_city %} checked{% endif %}>
+                    {% else %}
+                        <input type="checkbox" form="{{ city_form }}" name="city" value="{{ city }}"{% if city in selected_cities %} checked{% endif %}>
+                    {% endif %}
+                    <span>{{ label }}</span>
+                </label>
+            {% endif %}
+        {% endfor %}
+        <p class="city-empty" role="status" hidden>Города не найдены</p>
+    </div>
+    <div class="city-dialog-actions">
+        <button type="button" class="button city-clear"{% if not selected_cities and not selected_city %} disabled{% endif %}>Очистить</button>
+        {% if single_city %}
+            <button type="button" class="button button-primary city-confirm">Готово</button>
+        {% else %}
+            <button type="submit" form="{{ city_form }}" class="button button-primary">Применить</button>
+        {% endif %}
+    </div>
+</dialog>

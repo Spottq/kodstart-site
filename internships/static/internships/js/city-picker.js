@@ -1,26 +1,27 @@
 const cityDialog = document.querySelector('#city-dialog');
 const cityTrigger = document.querySelector('.city-trigger');
-const cityCheckboxes = Array.from(cityDialog.querySelectorAll('input[name="city"]'));
+const cityInputs = Array.from(cityDialog.querySelectorAll('input[name="city"]'));
 const cityCount = cityDialog.querySelector('.city-count');
 const clearCities = cityDialog.querySelector('.city-clear');
+const confirmCity = cityDialog.querySelector('.city-confirm');
 const cityOptions = cityDialog.querySelector('.city-options');
 const citySearch = cityDialog.querySelector('#city-search');
 const cityEmpty = cityDialog.querySelector('.city-empty');
 let initialCitySelection = [];
 
 function updateCityCount() {
-    const count = cityCheckboxes.filter((checkbox) => checkbox.checked).length;
-    cityCount.textContent = 'Выбрано ' + count;
+    const count = cityInputs.filter((input) => input.checked).length;
+    if (cityCount) cityCount.textContent = 'Выбрано ' + count;
     clearCities.disabled = count === 0;
 }
 
 function filterCities() {
     const words = citySearch.value.trim().toLocaleLowerCase('ru').split(/[\s-]+/);
     let found = false;
-    for (const checkbox of cityCheckboxes) {
-        const city = checkbox.value.toLocaleLowerCase('ru');
+    for (const input of cityInputs) {
+        const city = input.value.toLocaleLowerCase('ru');
         const matches = words.every((word) => city.includes(word));
-        checkbox.closest('.city-option').hidden = !matches;
+        input.closest('.city-option').hidden = !matches;
         found = found || matches;
     }
     cityEmpty.hidden = found;
@@ -28,7 +29,7 @@ function filterCities() {
 }
 
 cityTrigger.addEventListener('click', () => {
-    initialCitySelection = cityCheckboxes.map((checkbox) => checkbox.checked);
+    initialCitySelection = cityInputs.map((input) => input.checked);
     citySearch.value = '';
     filterCities();
     updateCityCount();
@@ -40,9 +41,16 @@ citySearch.addEventListener('input', filterCities);
 cityDialog.querySelector('.city-close').addEventListener('click', () => cityDialog.close());
 
 clearCities.addEventListener('click', () => {
-    cityCheckboxes.forEach((checkbox) => { checkbox.checked = false; });
+    cityInputs.forEach((input) => { input.checked = false; });
     updateCityCount();
     citySearch.focus();
+});
+
+confirmCity?.addEventListener('click', () => {
+    const selected = cityInputs.find((input) => input.checked);
+    document.querySelector('#city-selection').textContent = selected?.value || 'Выбрать город';
+    initialCitySelection = cityInputs.map((input) => input.checked);
+    cityDialog.close();
 });
 
 cityDialog.addEventListener('click', (event) => {
@@ -50,5 +58,5 @@ cityDialog.addEventListener('click', (event) => {
 });
 
 cityDialog.addEventListener('close', () => {
-    cityCheckboxes.forEach((checkbox, index) => { checkbox.checked = initialCitySelection[index]; });
+    cityInputs.forEach((input, index) => { input.checked = initialCitySelection[index]; });
 });

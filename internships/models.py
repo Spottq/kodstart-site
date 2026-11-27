@@ -2,6 +2,27 @@ from django.db import models
 from django.conf import settings
 
 class Internship(models.Model):
+    CITY_CHOICES = [
+        (city, city)
+        for city in (
+            'Москва',
+            'Санкт-Петербург',
+            'Новосибирск',
+            'Екатеринбург',
+            'Казань',
+            'Красноярск',
+            'Нижний Новгород',
+            'Челябинск',
+            'Уфа',
+            'Краснодар',
+            'Самара',
+            'Ростов-на-Дону',
+            'Омск',
+            'Воронеж',
+            'Пермь',
+        )
+    ]
+
     LANGUAGE_CHOICES = [
         ('c', 'C'),
         ('cpp', 'C++'),

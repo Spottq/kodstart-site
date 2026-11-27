@@ -1,13 +1,22 @@
 {% extends 'internships/employer_base.html' %}
+{% load static %}
+
+{% block scripts %}
+    <script src="{% static 'internships/js/city-picker.js' %}" defer></script>
+{% endblock %}
 
 {% block employer_content %}
     <section class="surface-panel editor-panel" aria-labelledby="editor-title">
         <h1 id="editor-title">{% block editor_title %}{% endblock %}</h1>
-        <form class="account-form editor-form" method="post">
+        <form class="account-form editor-form" id="internship-editor" method="post">
             {% csrf_token %}
             {{ form.non_field_errors }}
             {% for field in form %}
-                {% if field.field.widget.input_type == 'checkbox' %}
+                {% if field.name == 'city' %}
+                    <div class="form-field" data-field="city">
+                        {% include 'internships/city_trigger.html' with field=field single_city=True only %}
+                    </div>
+                {% elif field.field.widget.input_type == 'checkbox' %}
                     <div class="checkbox-field">
                         <label for="{{ field.id_for_label }}">{{ field }} {{ field.label }}</label>
                         {{ field.errors }}
@@ -22,4 +31,5 @@
             </div>
         </form>
     </section>
+    {% include 'internships/city_dialog.html' with city_form='internship-editor' city_choices=form.fields.city.choices selected_city=form.city.value single_city=True only %}
 {% endblock %}
