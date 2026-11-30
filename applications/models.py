@@ -5,6 +5,7 @@ from internships.models import Internship
 class Application(models.Model):
     STATUS_CHOICES = [
         ('pending', 'На рассмотрении'),
+        ('test_task', 'Тестовое задание'),
         ('interview', 'Приглашён на собеседование'),
         ('accepted', 'Принят'),
         ('rejected', 'Отклонён'),
@@ -27,15 +28,39 @@ class Application(models.Model):
         default='pending',
         verbose_name='Статус отклика'
     )
+    cover_letter = models.TextField(
+        blank=True,
+        verbose_name='Сопроводительное письмо',
+    )
+    for_practice = models.BooleanField(
+        default=False,
+        verbose_name='Рассматриваю как практику',
+    )
+    employer_feedback = models.TextField(
+        blank=True,
+        verbose_name='Комментарий работодателя для кандидата',
+    )
+    employer_notes = models.TextField(
+        blank=True,
+        verbose_name='Внутренняя заметка HR',
+    )
+    is_viewed_by_employer = models.BooleanField(
+        default=False,
+        verbose_name='Просмотрено работодателем',
+    )
     created_at = models.DateTimeField(
         auto_now_add=True,
         verbose_name='Дата отклика'
+    )
+    updated_at = models.DateTimeField(
+        auto_now=True,
+        verbose_name='Обновлено',
     )
     class Meta:
         unique_together = ('applicant', 'internship')
         ordering = ['-created_at']
     def __str__(self):
-        return f'{self.applicant.full_name} — {self.internship.title}'
+        return f'{self.applicant.full_name or self.applicant.username} — {self.internship.title}'
 
 class Notification(models.Model):
     user = models.ForeignKey(
@@ -61,4 +86,4 @@ class Notification(models.Model):
         verbose_name='Дата создания'
     )
     def __str__(self):
-        return f'Уведомление для {self.user.full_name}'
+        return f'Уведомление для {self.user.full_name or self.user.username}'

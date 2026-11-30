@@ -3,7 +3,9 @@ const collegeFields = document.querySelector('#college-fields');
 
 if (roleSelect && collegeFields) {
     const updateCollegeFields = () => {
-        collegeFields.hidden = roleSelect.value !== 'college';
+        const isCollege = roleSelect.value === 'college';
+        collegeFields.hidden = !isCollege;
+        collegeFields.disabled = !isCollege;
     };
     roleSelect.addEventListener('change', updateCollegeFields);
     updateCollegeFields();

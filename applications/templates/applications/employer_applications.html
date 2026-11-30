@@ -11,23 +11,77 @@
         {% if internship %}<a class="button button-outline" href="{% url 'employer_applications' %}">Все отклики</a>{% endif %}
     </div>
 
+    <div class="funnel-tabs" aria-label="Воронка откликов">
+        {% for value, label, count in status_tabs %}
+            <a class="funnel-tab{% if selected_status == value %} is-active{% endif %}"
+               href="?status={{ value }}{% if selected_query %}&amp;q={{ selected_query|urlencode }}{% endif %}{% if selected_course %}&amp;course={{ selected_course }}{% endif %}{% if for_practice_only %}&amp;for_practice=1{% endif %}">
+                {{ label }} <span class="funnel-count">{{ count }}</span>
+            </a>
+        {% endfor %}
+    </div>
+
+    <form class="surface-panel filter-bar" method="get">
+        <input type="hidden" name="status" value="{{ selected_status }}">
+        <div class="form-field">
+            <label for="app-q">Поиск по кандидатам</label>
+            <input type="search" id="app-q" name="q" value="{{ selected_query }}" placeholder="ФИО, вуз, колледж или стек">
+        </div>
+        <div class="form-field">
+            <label for="app-course">Курс</label>
+            <select id="app-course" name="course">
+                <option value="">Любой курс</option>
+                {% for value, label in course_choices %}
+                    <option value="{{ value }}"{% if selected_course == value|stringformat:"s" %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="checkbox-field">
+            <label for="app-practice">
+                <input type="checkbox" id="app-practice" name="for_practice" value="1"{% if for_practice_only %} checked{% endif %}>
+                Только для практики
+            </label>
+        </div>
+        <button class="button button-primary" type="submit">Применить</button>
+    </form>
+
     <div class="workspace-list">
         {% for application in applications %}
             {% with candidate=application.applicant resume=application.applicant.resume %}
                 <article class="surface-panel workspace-card" aria-labelledby="application-{{ application.pk }}">
                     <div class="workspace-card-heading">
                         <div>
-                            <h2 id="application-{{ application.pk }}">{{ candidate.full_name|default:candidate.username }}</h2>
+                            <h2 id="application-{{ application.pk }}">
+                                {{ candidate.full_name|default:candidate.username }}
+                                {% if application.id in new_application_ids %}
+                                    <span class="status-chip status-active">Новый</span>
+                                {% endif %}
+                            </h2>
                             <p>{{ application.internship.title }} · {{ application.created_at|date:"d.m.Y" }}</p>
-                            {% if candidate.email %}<a href="mailto:{{ candidate.email }}">{{ candidate.email }}</a>{% endif %}
+                            <p class="candidate-contacts">
+                                {% if candidate.email %}<a href="mailto:{{ candidate.email }}">{{ candidate.email }}</a>{% endif %}
+                                {% if resume and resume.telegram %} · Telegram: {{ resume.telegram }}{% endif %}
+                            </p>
                         </div>
-                        <span class="status-chip">{{ application.get_status_display }}</span>
+                        <div class="status-chips">
+                            {% if application.for_practice %}
+                                <span class="status-chip status-practice-approved">На практику</span>
+                            {% endif %}
+                            <span class="status-chip status-{{ application.status }}">{{ application.get_status_display }}</span>
+                        </div>
                     </div>
 
-                    <details class="candidate-resume">
+                    {% if application.cover_letter %}
+                        <div class="cover-letter-box">
+                            <strong>Сопроводительное письмо</strong>
+                            <p>{{ application.cover_letter }}</p>
+                        </div>
+                    {% endif %}
+
+                    <details class="candidate-resume" open>
                         <summary>Резюме кандидата</summary>
                         {% if resume %}
                             <dl class="account-details candidate-details">
+                                <div><dt>Уровень</dt><dd>{{ resume.get_education_level_display|default:"Не указан" }}</dd></div>
                                 <div><dt>Учебное заведение</dt><dd>{{ resume.education|default:"Не указано" }}</dd></div>
                                 <div><dt>Специальность</dt><dd>{{ resume.specialty|default:"Не указана" }}</dd></div>
                                 <div><dt>Курс</dt><dd>{{ resume.course|default:"Не указан" }}</dd></div>
@@ -36,33 +90,59 @@
                                 <div><dt>Опыт и проекты</dt><dd>{{ resume.experience|default:"Не указано" }}</dd></div>
                                 <div><dt>О себе</dt><dd>{{ resume.about|default:"Не указано" }}</dd></div>
                             </dl>
-                            {% if resume.resume_link %}
-                                <a href="{{ resume.resume_link }}" target="_blank" rel="noopener noreferrer">Открыть ссылку на резюме</a>
+                            {% if resume.skills_list %}
+                                <ul class="skill-tags">
+                                    {% for skill in resume.skills_list %}
+                                        <li class="skill-tag">{{ skill }}</li>
+                                    {% endfor %}
+                                </ul>
                             {% endif %}
+                            <div class="candidate-links">
+                                {% if resume.github_url %}
+                                    <a href="{{ resume.github_url }}" target="_blank" rel="noopener noreferrer">GitHub / GitLab</a>
+                                {% endif %}
+                                {% if resume.resume_link %}
+                                    <a href="{{ resume.resume_link }}" target="_blank" rel="noopener noreferrer">Открыть ссылку на резюме</a>
+                                {% endif %}
+                            </div>
                         {% else %}
                             <p>Резюме кандидата пока не заполнено.</p>
                         {% endif %}
                     </details>
 
-                    <form class="status-form" method="post" action="{% url 'update_application_status' application.id %}">
+                    <form class="application-decision-form" method="post" action="{% url 'update_application_status' application.id %}">
                         {% csrf_token %}
                         {% if internship %}<input type="hidden" name="from_internship" value="1">{% endif %}
-                        <div class="form-field">
-                            <label for="status-{{ application.pk }}">Изменить статус</label>
-                            <select id="status-{{ application.pk }}" name="status">
-                                {% for value, label in application.STATUS_CHOICES %}
-                                    <option value="{{ value }}"{% if application.status == value %} selected{% endif %}>{{ label }}</option>
-                                {% endfor %}
-                            </select>
+                        <div class="decision-grid">
+                            <div class="form-field">
+                                <label for="status-{{ application.pk }}">Этап воронки</label>
+                                <select id="status-{{ application.pk }}" name="status">
+                                    {% for value, label in application.STATUS_CHOICES %}
+                                        <option value="{{ value }}"{% if application.status == value %} selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="form-field">
+                                <label for="feedback-{{ application.pk }}">Комментарий для студента</label>
+                                <input type="text" id="feedback-{{ application.pk }}" name="employer_feedback"
+                                       value="{{ application.employer_feedback }}"
+                                       placeholder="Например: ссылка на тестовое или время созвона">
+                            </div>
+                            <div class="form-field">
+                                <label for="notes-{{ application.pk }}">Внутренняя заметка HR (скрыта от студента)</label>
+                                <input type="text" id="notes-{{ application.pk }}" name="employer_notes"
+                                       value="{{ application.employer_notes }}"
+                                       placeholder="Заметки по кандидату">
+                            </div>
                         </div>
-                        <button class="button button-primary" type="submit">Сохранить статус</button>
+                        <button class="button button-primary" type="submit">Сохранить решение</button>
                     </form>
                 </article>
             {% endwith %}
         {% empty %}
             <div class="empty-state">
                 <span class="empty-mark material-symbols-outlined" aria-hidden="true">inbox</span>
-                <h2>Откликов пока нет</h2>
+                <h2>Откликов не найдено</h2>
                 <p>Здесь будут заявки студентов на ваши стажировки.</p>
             </div>
         {% endfor %}

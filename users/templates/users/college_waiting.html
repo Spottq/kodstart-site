@@ -1,9 +1,31 @@
-<h1>Заявка отправлена!</h1>
-<p>
-    Ваша заявка на подключение в качестве представителя колледжа
-    успешно отправлена и ожидает проверки администратором.
-</p>
-<p>
-    После одобрения вы сможете войти в кабинет колледжа.
-</p>
-<a href="{% url 'login' %}">Перейти ко входу</a>
+{% extends 'users/workspace_base.html' %}
+
+{% block title %}Статус заявки колледжа — КодСтарт{% endblock %}
+
+{% block content %}
+    <section class="surface-panel auth-panel login-panel" aria-labelledby="college-waiting-title">
+        {% if college_profile and college_profile.status == 'rejected' %}
+            <h1 id="college-waiting-title">Заявка отклонена</h1>
+            <p class="auth-mode">
+                Заявка представителя колледжа «{{ college_profile.college_name }}» была отклонена администратором.
+                Если вы считаете, что это ошибка, свяжитесь с поддержкой или администратором платформы.
+            </p>
+        {% else %}
+            <h1 id="college-waiting-title">Заявка на рассмотрении</h1>
+            <p class="auth-mode">
+                Ваша заявка на подключение в качестве представителя колледжа
+                {% if college_profile %}«{{ college_profile.college_name }}» {% endif %}отправлена и ожидает проверки администратором.
+            </p>
+            <p class="auth-mode">После одобрения вам откроется кабинет колледжа для подтверждения производственной практики.</p>
+        {% endif %}
+        <div class="form-actions">
+            {% if user.is_authenticated %}
+                <a class="button button-primary" href="{% url 'profile' %}">Мой профиль</a>
+                <a class="button button-outline" href="{% url 'home' %}">Каталог стажировок</a>
+            {% else %}
+                <a class="button button-primary" href="{% url 'login' %}?role=college">Перейти ко входу</a>
+                <a class="button button-outline" href="{% url 'home' %}">Каталог стажировок</a>
+            {% endif %}
+        </div>
+    </section>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends 'users/workspace_base.html' %}
+
+{% block title %}Избранные стажировки — КодСтарт{% endblock %}
+
+{% block content %}
+    {% include 'users/student_tabs.html' %}
+    <section class="workspace-heading" aria-labelledby="saved-title">
+        <div>
+            <h1 id="saved-title">Избранное</h1>
+            <p>Сохранённые стажировки, к которым можно вернуться позже.</p>
+        </div>
+        <a class="button button-primary" href="{% url 'home' %}">Каталог стажировок</a>
+    </section>
+
+    <div class="workspace-list">
+        {% for item in saved_items %}
+            {% with internship=item.internship %}
+                <article class="surface-panel workspace-card">
+                    <div class="workspace-card-heading">
+                        <div>
+                            <h2><a href="{% url 'internship_detail' internship.id %}">{{ internship.title }}</a></h2>
+                            <p>{{ internship.company }}{% if internship.city %} · {{ internship.city }}{% endif %} · {{ internship.get_work_format_display }}</p>
+                        </div>
+                        <span class="status-chip">{% if internship.salary %}{{ internship.salary|floatformat:"0g" }}&nbsp;₽{% else %}Без оплаты{% endif %}</span>
+                    </div>
+                    <div class="workspace-card-actions">
+                        <a class="button button-primary" href="{% url 'internship_detail' internship.id %}">
+                            {% if internship.id in applied_ids %}Вы откликнулись · Открыть{% else %}Подробнее и откликнуться{% endif %}
+                        </a>
+                        <form method="post" action="{% url 'toggle_saved_internship' internship.id %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{% url 'saved_internships' %}">
+                            <button class="button button-outline" type="submit">Убрать из избранного</button>
+                        </form>
+                    </div>
+                </article>
+            {% endwith %}
+        {% empty %}
+            <div class="empty-state">
+                <span class="empty-mark material-symbols-outlined" aria-hidden="true">bookmark</span>
+                <h3>В избранном пока пусто</h3>
+                <p>Нажмите на иконку закладки в каталоге, чтобы сохранить интересную стажировку.</p>
+            </div>
+        {% endfor %}
+    </div>
+{% endblock %}

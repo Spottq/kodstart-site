@@ -1,0 +1,29 @@
+{% extends 'internships/employer_base.html' %}
+
+{% block title %}Профиль компании — КодСтарт{% endblock %}
+
+{% block employer_content %}
+    <section class="workspace-heading" aria-labelledby="company-title">
+        <div>
+            <h1 id="company-title">Профиль компании</h1>
+            <p>Информация автоматически подставляется в новые объявления и отображается на странице стажировок.</p>
+        </div>
+        {% if company and company.is_verified %}
+            <span class="status-chip status-active">Проверенный работодатель</span>
+        {% endif %}
+    </section>
+
+    <section class="surface-panel editor-panel">
+        <form class="account-form editor-form" method="post">
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+            {% for field in form %}
+                <div class="form-field" data-field="{{ field.name }}">{{ field.as_field_group }}</div>
+            {% endfor %}
+            <div class="form-actions">
+                <button class="button button-primary" type="submit">Сохранить профиль компании</button>
+                <a class="button button-outline" href="{% url 'my_internships' %}">К объявлениям</a>
+            </div>
+        </form>
+    </section>
+{% endblock %}

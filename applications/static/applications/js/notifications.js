@@ -34,7 +34,8 @@ if (notificationMenu) {
             const html = await response.text();
             if (controller.signal.aborted) return;
             content.innerHTML = html;
-            updateBadge(Number(content.firstElementChild.dataset.unreadCount));
+            const count = Number(content.firstElementChild?.dataset.unreadCount);
+            if (!Number.isNaN(count)) updateBadge(count);
             content.scrollTop = 0;
             showFeedback('');
             if (moveFocus) content.focus();
@@ -82,7 +83,7 @@ if (notificationMenu) {
         event.preventDefault();
 
         const buttons = content.querySelectorAll('.notification-mark button');
-        if (form.querySelector('button').disabled) return;
+        if (form.querySelector('button')?.disabled) return;
         buttons.forEach((button) => { button.disabled = true; });
         try {
             const response = await fetch(form.action, { method: 'POST', headers, body: new FormData(form) });

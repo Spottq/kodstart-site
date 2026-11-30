@@ -10,6 +10,17 @@
             <a href="{% url 'employer_applications' %}"{% if page == 'employer_applications' or page == 'internship_applications' %} aria-current="page"{% endif %}>
                 <span class="material-symbols-outlined" aria-hidden="true">inbox</span>
                 Отклики
+                {% if unread_employer_applications_count %}
+                    <span class="tab-badge">{{ unread_employer_applications_count }}</span>
+                {% endif %}
+            </a>
+            <a href="{% url 'employer_candidates' %}"{% if page == 'employer_candidates' %} aria-current="page"{% endif %}>
+                <span class="material-symbols-outlined" aria-hidden="true">group</span>
+                Кандидаты
+            </a>
+            <a href="{% url 'company_profile' %}"{% if page == 'company_profile' %} aria-current="page"{% endif %}>
+                <span class="material-symbols-outlined" aria-hidden="true">apartment</span>
+                Компания
             </a>
         {% endwith %}
     </nav>

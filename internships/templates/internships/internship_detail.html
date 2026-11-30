@@ -1,0 +1,210 @@
+{% extends 'users/workspace_base.html' %}
+
+{% block title %}{{ internship.title }} — {{ internship.company }} — КодСтарт{% endblock %}
+
+{% block content %}
+    <div class="detail-breadcrumbs">
+        <a class="button button-outline" href="{% url 'home' %}">← Назад к каталогу</a>
+        <div class="detail-share-group">
+            {% if user.is_authenticated and user.role == 'applicant' %}
+                <form method="post" action="{% url 'toggle_saved_internship' internship.id %}">
+                    {% csrf_token %}
+                    <button class="button button-outline" type="submit">
+                        <span class="material-symbols-outlined" aria-hidden="true">bookmark</span>
+                        {% if is_saved %}В избранном{% else %}Сохранить{% endif %}
+                    </button>
+                </form>
+            {% endif %}
+            <button class="button button-outline" type="button" id="share-internship-btn"
+                    data-url="{{ request.build_absolute_uri }}">
+                <span class="material-symbols-outlined" aria-hidden="true">share</span>
+                Поделиться
+            </button>
+        </div>
+    </div>
+
+    <div class="detail-layout">
+        <div class="detail-main">
+            <article class="surface-panel workspace-card">
+                <div class="workspace-card-heading">
+                    <div>
+                        <h1>{{ internship.title }}</h1>
+                        <p class="detail-company">
+                            {{ internship.company }}
+                            {% if company_profile and company_profile.is_verified %}
+                                <span class="verified-inline">
+                                    <span class="material-symbols-outlined" aria-hidden="true">verified</span>
+                                    Проверенный работодатель
+                                </span>
+                            {% endif %}
+                            {% if internship.city %} · {{ internship.city }}{% endif %}
+                        </p>
+                    </div>
+                    <p class="detail-salary">
+                        <span>Зарплата в месяц</span>
+                        <strong>{% if internship.salary %}{{ internship.salary|floatformat:"0g" }}&nbsp;₽{% else %}Без оплаты{% endif %}</strong>
+                    </p>
+                </div>
+
+                <dl class="card-facts">
+                    <div class="fact fact-direction"><dd>{{ internship.get_direction_display }}</dd></div>
+                    {% if internship.language %}
+                        <div class="fact"><dd>{{ internship.get_language_display }}</dd></div>
+                    {% endif %}
+                    <div class="fact"><dd>{{ internship.get_entry_level_display }}</dd></div>
+                    {% if internship.minimum_course %}
+                        <div class="fact"><dd><span class="material-symbols-outlined" aria-hidden="true">school</span>От {{ internship.minimum_course }}-го курса</dd></div>
+                    {% endif %}
+                    <div class="fact"><dd><span class="material-symbols-outlined" aria-hidden="true">laptop_chromebook</span>{{ internship.get_work_format_display }}</dd></div>
+                    <div class="fact"><dd><span class="material-symbols-outlined" aria-hidden="true">schedule</span>{{ internship.get_schedule_display }}</dd></div>
+                    <div class="fact"><dd><span class="material-symbols-outlined" aria-hidden="true">calendar_month</span>{{ internship.get_duration_display }}</dd></div>
+                    {% if internship.spots_count %}
+                        <div class="fact"><dd>Мест: {{ internship.spots_count }}</dd></div>
+                    {% endif %}
+                    {% if internship.deadline %}
+                        <div class="fact"><dd>Отклики до {{ internship.deadline|date:"d.m.Y" }}</dd></div>
+                    {% endif %}
+                    <div class="fact"><dd><span class="material-symbols-outlined" aria-hidden="true">visibility</span>{{ internship.views_count }}</dd></div>
+                </dl>
+
+                {% if internship.skills_list %}
+                    <div>
+                        <h2>Стек и технологии</h2>
+                        <ul class="skill-tags">
+                            {% for skill in internship.skills_list %}
+                                <li class="skill-tag">{{ skill }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
+
+                {% if internship.practice_available and internship.practice_status != 'rejected' %}
+                    <div class="practice-box">
+                        <div class="practice-box-title">
+                            <span class="material-symbols-outlined" aria-hidden="true">school</span>
+                            <strong>
+                                {% if internship.practice_status == 'approved' %}
+                                    Подтверждено для производственной практики
+                                {% else %}
+                                    Стажировка заявлена для производственной практики (на проверке)
+                                {% endif %}
+                            </strong>
+                        </div>
+                        {% if internship.reviewed_by_college %}
+                            <p>Проверено учебным заведением: <strong>{{ internship.reviewed_by_college.college_name }}</strong></p>
+                        {% endif %}
+                        {% if internship.practice_documents %}
+                            <p>Работодатель оформляет договор и отчётные документы для колледжа / вуза.</p>
+                        {% endif %}
+                        {% if internship.practice_comment %}
+                            <p>Комментарий учебного заведения: {{ internship.practice_comment }}</p>
+                        {% endif %}
+                    </div>
+                {% endif %}
+
+                <div class="detail-section">
+                    <h2>Требования к кандидату</h2>
+                    <p class="pre-text">{{ internship.requirements }}</p>
+                </div>
+
+                <div class="detail-section">
+                    <h2>Условия стажировки</h2>
+                    <p class="pre-text">{{ internship.conditions }}</p>
+                </div>
+
+                {% if user.is_authenticated and user.role == 'applicant' %}
+                    <div class="detail-apply-box">
+                        {% if existing_application %}
+                            <p>Вы уже откликнулись на эту стажировку ({{ existing_application.created_at|date:"d.m.Y" }}). Текущий статус: <strong>{{ existing_application.get_status_display }}</strong>.</p>
+                            <a class="button button-outline" href="{% url 'my_applications' %}">Перейти к моим откликам</a>
+                        {% elif not internship.is_published %}
+                            <p>Приём откликов на эту стажировку завершён.</p>
+                        {% else %}
+                            <h2>Откликнуться на стажировку</h2>
+                            <form class="account-form" method="post" action="{% url 'apply_internship' internship.id %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{% url 'internship_detail' internship.id %}">
+                                <div class="form-field">
+                                    <label for="id_cover_letter">Сопроводительное письмо (необязательно)</label>
+                                    <textarea id="id_cover_letter" name="cover_letter" rows="3"
+                                              placeholder="Расскажите коротко об учебных или pet-проектах, почему вам интересна эта стажировка…"></textarea>
+                                </div>
+                                {% if internship.practice_available %}
+                                    <div class="checkbox-field">
+                                        <label for="id_for_practice">
+                                            <input type="checkbox" id="id_for_practice" name="for_practice" value="1">
+                                            Рассматриваю как учебную / производственную практику
+                                        </label>
+                                    </div>
+                                {% endif %}
+                                <button class="button button-primary" type="submit">
+                                    <span class="material-symbols-outlined" aria-hidden="true">send</span>
+                                    Отправить отклик
+                                </button>
+                            </form>
+                        {% endif %}
+                    </div>
+                {% elif not user.is_authenticated %}
+                    <div class="detail-apply-box">
+                        <p>Войдите как студент, чтобы откликнуться на стажировку и приложить резюме.</p>
+                        <a class="button button-primary" href="{% url 'login' %}?role=applicant&amp;next={{ request.path|urlencode }}">Войти и откликнуться</a>
+                    </div>
+                {% endif %}
+            </article>
+        </div>
+
+        <aside class="detail-sidebar">
+            <section class="surface-panel workspace-card">
+                <h2>О компании</h2>
+                <p><strong>{{ company_profile.name|default:internship.company }}</strong></p>
+                {% if company_profile and company_profile.description %}
+                    <p class="pre-text">{{ company_profile.description }}</p>
+                {% else %}
+                    <p class="muted-note">Работодатель ещё не добавил подробное описание компании.</p>
+                {% endif %}
+                {% if company_profile and company_profile.stack_list %}
+                    <ul class="skill-tags">
+                        {% for tech in company_profile.stack_list %}
+                            <li class="skill-tag">{{ tech }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+                {% if company_profile %}
+                    <dl class="account-details">
+                        {% if company_profile.city %}<div><dt>Город</dt><dd>{{ company_profile.city }}</dd></div>{% endif %}
+                        {% if company_profile.website %}<div><dt>Сайт</dt><dd><a href="{{ company_profile.website }}" target="_blank" rel="noopener noreferrer">{{ company_profile.website }}</a></dd></div>{% endif %}
+                        {% if company_profile.contact_telegram %}<div><dt>Telegram</dt><dd>{{ company_profile.contact_telegram }}</dd></div>{% endif %}
+                    </dl>
+                {% endif %}
+            </section>
+
+            {% if other_company_internships %}
+                <section class="surface-panel workspace-card">
+                    <h2>Другие стажировки компании</h2>
+                    <ul class="sidebar-links">
+                        {% for item in other_company_internships %}
+                            <li>
+                                <a href="{% url 'internship_detail' item.id %}">
+                                    <strong>{{ item.title }}</strong>
+                                    <span>{{ item.get_direction_display }} · {% if item.salary %}{{ item.salary|floatformat:"0g" }}&nbsp;₽{% else %}Без оплаты{% endif %}</span>
+                                </a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </section>
+            {% endif %}
+        </aside>
+    </div>
+
+    <script>
+        document.getElementById('share-internship-btn')?.addEventListener('click', async (event) => {
+            const btn = event.currentTarget;
+            const url = btn.dataset.url;
+            try {
+                await navigator.clipboard.writeText(url);
+                btn.lastChild.textContent = ' Ссылка скопирована';
+                setTimeout(() => { btn.lastChild.textContent = ' Поделиться'; }, 2000);
+            } catch {}
+        });
+    </script>
+{% endblock %}

@@ -13,13 +13,21 @@
 
     document.addEventListener('DOMContentLoaded', () => {
         const toggle = document.querySelector('.theme-toggle');
-        toggle.setAttribute('aria-pressed', String(theme === 'dark'));
+        if (!toggle) return;
+        const updateLabel = () => {
+            const isDark = theme === 'dark';
+            const label = isDark ? 'Светлая тема' : 'Тёмная тема';
+            toggle.setAttribute('aria-pressed', String(isDark));
+            toggle.setAttribute('aria-label', label);
+            toggle.title = label;
+        };
+        updateLabel();
         toggle.hidden = false;
 
         toggle.addEventListener('click', () => {
             theme = theme === 'dark' ? 'light' : 'dark';
             root.dataset.theme = theme;
-            toggle.setAttribute('aria-pressed', String(theme === 'dark'));
+            updateLabel();
 
             try {
                 localStorage.setItem(storageKey, theme);

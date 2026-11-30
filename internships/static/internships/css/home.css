@@ -585,6 +585,16 @@ html:has(.city-dialog[open]) {
     background: var(--accent-hover);
 }
 
+.button-outline {
+    border-color: var(--control-line);
+    background: var(--surface);
+    color: var(--ink);
+}
+
+.button-outline:hover {
+    background: var(--surface-muted);
+}
+
 .search-submit {
     min-height: 2.5rem;
 }
@@ -632,6 +642,35 @@ html:has(.city-dialog[open]) {
     border-radius: .75rem;
     background: var(--surface);
     overflow-wrap: anywhere;
+}
+
+.site-messages li.message-success {
+    border-color: var(--hero-line);
+    background: var(--hero);
+}
+
+.site-messages li.message-warning {
+    border-color: #d6b669;
+    background: #fcf6e4;
+    color: #554114;
+}
+
+.site-messages li.message-error {
+    border-color: #df9a91;
+    background: #fdf0ee;
+    color: #7c241b;
+}
+
+:root[data-theme="dark"] .site-messages li.message-warning {
+    border-color: #7e6732;
+    background: #3a3220;
+    color: #f6e1ad;
+}
+
+:root[data-theme="dark"] .site-messages li.message-error {
+    border-color: #7a423a;
+    background: #3b2623;
+    color: #ffc2b7;
 }
 
 .results-heading {
@@ -796,8 +835,17 @@ html:has(.city-dialog[open]) {
     font-weight: 650;
 }
 
-.card-footer form {
+.practice-label-pending {
+    color: var(--muted);
+}
+
+.card-footer form,
+.applied-badge {
     margin-inline-start: auto;
+}
+
+.applied-badge {
+    text-decoration: none;
 }
 
 .empty-state {
@@ -957,5 +1005,169 @@ html:has(.city-dialog[open]) {
 
     .filters-form {
         grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+
+/* --- Расширенный каталог (теги, сортировка, избранное, пагинация) --- */
+.filter-checkbox {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    font-size: .875rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.filter-checkbox input {
+    width: 1.125rem;
+    height: 1.125rem;
+    accent-color: var(--focus);
+}
+
+.sort-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .375rem;
+}
+
+.sort-link {
+    padding: .3125rem .6875rem;
+    border: 1px solid var(--control-line);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--muted);
+    font-size: .8125rem;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.sort-link:hover {
+    border-color: var(--control-hover);
+    color: var(--ink);
+}
+
+.sort-link.is-active {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+
+.card-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+}
+
+.card-title h3 a {
+    text-decoration: none;
+}
+
+.card-title h3 a:hover {
+    text-decoration: underline;
+    text-underline-offset: .15em;
+}
+
+.card-company {
+    display: flex;
+    align-items: center;
+    gap: .25rem;
+}
+
+.verified-badge {
+    display: inline-flex;
+    color: var(--green);
+    font-size: 1rem;
+}
+
+.match-badge {
+    padding: .1875rem .5625rem;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: .75rem;
+    font-weight: 700;
+}
+
+.card-heading-right {
+    display: flex;
+    align-items: flex-start;
+    gap: .625rem;
+}
+
+.bookmark-btn {
+    width: 2.375rem;
+    height: 2.375rem;
+}
+
+.bookmark-btn.is-saved {
+    border-color: var(--focus);
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+
+.skill-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .375rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.skill-tag {
+    padding: .1875rem .5625rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface-muted);
+    color: var(--ink);
+    font-size: .8125rem;
+    font-weight: 600;
+}
+
+.clamp-text {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.card-footer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    margin-inline-start: auto;
+}
+
+.card-footer-actions .button {
+    text-decoration: none;
+}
+
+.pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .875rem;
+    margin-top: 1.5rem;
+    color: var(--muted);
+    font-size: .9375rem;
+}
+
+.pagination .button {
+    text-decoration: none;
+}
+
+@media (width < 800px) {
+    .results-heading {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+@media (width < 540px) {
+    .card-footer-actions {
+        width: 100%;
     }
 }

@@ -1,5 +1,6 @@
-from django.db import models
 from django.conf import settings
+from django.db import models
+
 
 class Internship(models.Model):
     CITY_CHOICES = [
@@ -39,7 +40,12 @@ class Internship(models.Model):
         ('swift', 'Swift'),
         ('typescript', 'TypeScript'),
     ]
-    COURSE_CHOICES = [(course, f'{course}-й курс') for course in range(1, 5)]
+    COURSE_CHOICES = [(course, f'{course}-й курс') for course in range(1, 7)]
+    ENTRY_LEVEL_CHOICES = [
+        ('zero', 'Без опыта · учебные проекты'),
+        ('pet', 'Есть pet-проекты'),
+        ('junior', 'Базовый коммерческий опыт'),
+    ]
 
     DIRECTION_CHOICES = [
         ('frontend', 'Frontend'),
@@ -69,23 +75,26 @@ class Internship(models.Model):
         ('part_time', 'Неполный день'),
         ('flexible', 'Гибкий график'),
     ]
+
+    company_profile = models.ForeignKey(
+        'users.CompanyProfile',
+        on_delete=models.CASCADE,
+        related_name='internships',
+        verbose_name='Компания',
+    )
     title = models.CharField(
         max_length=200,
-        verbose_name='Название стажировки'
+        verbose_name='Название стажировки',
     )
     city = models.CharField(
         max_length=100,
         verbose_name='Город',
-        blank=True
-    )
-    company = models.CharField(
-        max_length=150,
-        verbose_name='Название компании'
+        blank=True,
     )
     direction = models.CharField(
         max_length=30,
         choices=DIRECTION_CHOICES,
-        verbose_name='Направление подготовки'
+        verbose_name='Направление подготовки',
     )
     language = models.CharField(
         max_length=20,
@@ -94,67 +103,179 @@ class Internship(models.Model):
         verbose_name='Язык программирования',
     )
     minimum_course = models.PositiveSmallIntegerField(
-        choices=[*COURSE_CHOICES, (5, '5-й курс'), (6, '6-й курс')],
+        choices=COURSE_CHOICES,
         null=True,
         blank=True,
         verbose_name='Минимальный курс обучения',
     )
+    entry_level = models.CharField(
+        max_length=20,
+        choices=ENTRY_LEVEL_CHOICES,
+        default='zero',
+        verbose_name='Уровень входа',
+    )
+    skills = models.ManyToManyField(
+        'users.Skill',
+        blank=True,
+        related_name='internships',
+        verbose_name='Стек и технологии',
+    )
     salary = models.PositiveIntegerField(
-        verbose_name='Зарплата'
+        verbose_name='Зарплата',
     )
     schedule = models.CharField(
         max_length=20,
         choices=SCHEDULE_CHOICES,
-        verbose_name='График работы'
+        verbose_name='График работы',
     )
     duration = models.CharField(
         max_length=20,
         choices=DURATION_CHOICES,
-        verbose_name='Продолжительность стажировки'
+        verbose_name='Продолжительность стажировки',
     )
     work_format = models.CharField(
         max_length=20,
         choices=FORMAT_CHOICES,
-        verbose_name='Формат работы'
+        verbose_name='Формат работы',
     )
-    practice_available = models.BooleanField(
-        default=False,
-        verbose_name='Подходит для производственной практики'
+    deadline = models.DateField(
+        null=True,
+        blank=True,
+        verbose_name='Приём откликов до',
+    )
+    spots_count = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        verbose_name='Количество мест',
+    )
+    views_count = models.PositiveIntegerField(
+        default=0,
+        verbose_name='Просмотры',
     )
     is_published = models.BooleanField(default=True, verbose_name='Опубликована')
-    PRACTISE_STATUS_CHOICES = [
-        ('not_required','Не требует проверки'),
-        ('pending','Ожидает проверки колледжем'),
-        ('approved','Подтверждено колледжем'),
-        ('rejected','Отклонено колледжем'),
-    ]
-    practice_status = models.CharField(
-        max_length=20,
-        choices=PRACTISE_STATUS_CHOICES,
-        default='not_required',
-        verbose_name='Статус проверки практики'
-    )
     requirements = models.TextField(
-        verbose_name='Требования'
+        verbose_name='Требования',
     )
     conditions = models.TextField(
-        verbose_name='Условия стажировки'
-    )
-    employer = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name='internships',
-        verbose_name='Работодатель'
+        verbose_name='Условия стажировки',
     )
     created_at = models.DateTimeField(
         auto_now_add=True,
-        verbose_name='Дата публикации'
+        verbose_name='Дата публикации',
     )
-    def save(self, *args, **kwargs):
-        if self.practice_available and self.practice_status == 'not_required':
-            self.practice_status = 'pending'
-        elif not self.practice_available:
-            self.practice_status = 'not_required'
-        super().save(*args, **kwargs)
+
+    @property
+    def company(self):
+        return self.company_profile.name
+
+    @property
+    def employer(self):
+        return self.company_profile.user
+
+    @property
+    def employer_id(self):
+        return self.company_profile.user_id
+
+    @property
+    def practice_review_obj(self):
+        try:
+            return self.practice_review
+        except PracticeReview.DoesNotExist:
+            return None
+
+    @property
+    def practice_available(self):
+        return self.practice_review_obj is not None
+
+    @property
+    def practice_documents(self):
+        review = self.practice_review_obj
+        return bool(review and review.documents_available)
+
+    @property
+    def practice_status(self):
+        review = self.practice_review_obj
+        return review.status if review else 'not_required'
+
+    @property
+    def practice_comment(self):
+        review = self.practice_review_obj
+        return review.comment if review else ''
+
+    @property
+    def reviewed_by_college(self):
+        review = self.practice_review_obj
+        return review.college if review else None
+
+    def get_practice_status_display(self):
+        review = self.practice_review_obj
+        return review.get_status_display() if review else 'Не требует проверки'
+
+    def skills_list(self):
+        return [item.name for item in self.skills.all()]
+
     def __str__(self):
-        return f'{self.title} — {self.company}'
+        return f'{self.title} — {self.company_profile.name}'
+
+
+class PracticeReview(models.Model):
+    STATUS_CHOICES = [
+        ('pending', 'Ожидает проверки учебным заведением'),
+        ('approved', 'Подтверждено учебным заведением'),
+        ('rejected', 'Отклонено учебным заведением'),
+    ]
+    internship = models.OneToOneField(
+        Internship,
+        on_delete=models.CASCADE,
+        related_name='practice_review',
+        verbose_name='Стажировка',
+    )
+    college = models.ForeignKey(
+        'users.CollegeProfile',
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='practice_reviews',
+        verbose_name='Учебное заведение',
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default='pending',
+        verbose_name='Статус проверки',
+    )
+    comment = models.TextField(
+        blank=True,
+        verbose_name='Комментарий учебного заведения',
+    )
+    documents_available = models.BooleanField(
+        default=False,
+        verbose_name='Оформляем договор и документы для практики',
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f'Практика: {self.internship.title} ({self.get_status_display()})'
+
+
+class SavedInternship(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='saved_internships',
+        verbose_name='Студент',
+    )
+    internship = models.ForeignKey(
+        Internship,
+        on_delete=models.CASCADE,
+        related_name='saved_by',
+        verbose_name='Стажировка',
+    )
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата сохранения')
+
+    class Meta:
+        unique_together = ('user', 'internship')
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.user.username} — {self.internship.title}'

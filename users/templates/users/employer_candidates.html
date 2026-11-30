@@ -1,0 +1,121 @@
+{% extends 'internships/employer_base.html' %}
+
+{% block title %}Поиск студентов — КодСтарт{% endblock %}
+
+{% block employer_content %}
+    <section class="workspace-heading" aria-labelledby="candidates-title">
+        <div>
+            <h1 id="candidates-title">База студентов</h1>
+            <p>Находите студентов колледжей и вузов по стеку, курсу и готовности к практике.</p>
+        </div>
+    </section>
+
+    <form class="surface-panel filter-bar" method="get">
+        <div class="form-field">
+            <label for="cand-q">Поиск</label>
+            <input type="search" id="cand-q" name="q" value="{{ selected_query }}" placeholder="Стек, вуз, колледж или направление">
+        </div>
+        <div class="form-field">
+            <label for="cand-level">Образование</label>
+            <select id="cand-level" name="education_level">
+                <option value="">Любой уровень</option>
+                {% for value, label in education_level_choices %}
+                    <option value="{{ value }}"{% if selected_education_level == value %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-field">
+            <label for="cand-course">Курс</label>
+            <select id="cand-course" name="course">
+                <option value="">Любой</option>
+                {% for value, label in course_choices %}
+                    <option value="{{ value }}"{% if selected_course == value|stringformat:"s" %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-field">
+            <label for="cand-city">Город</label>
+            <input type="text" id="cand-city" name="city" value="{{ selected_city }}" placeholder="Москва">
+        </div>
+        <div class="checkbox-field">
+            <label for="cand-practice">
+                <input type="checkbox" id="cand-practice" name="practice" value="1"{% if practice_only %} checked{% endif %}>
+                Ищет практику
+            </label>
+        </div>
+        <button class="button button-primary" type="submit">Найти</button>
+    </form>
+
+    <div class="workspace-list">
+        {% for resume in resumes %}
+            <article class="surface-panel workspace-card">
+                <div class="workspace-card-heading">
+                    <div>
+                        <h2>{{ resume.user.full_name|default:resume.user.username }}</h2>
+                        <p>
+                            {% if resume.education_level %}{{ resume.get_education_level_display }} · {% endif %}
+                            {{ resume.education|default:"Учебное заведение не указано" }}
+                            {% if resume.course %} · {{ resume.course }}-й курс{% endif %}
+                            {% if resume.city %} · {{ resume.city }}{% endif %}
+                        </p>
+                    </div>
+                    <div class="status-chips">
+                        {% if resume.looking_for_practice %}
+                            <span class="status-chip status-practice-approved">Ищет практику</span>
+                        {% endif %}
+                        {% if resume.direction %}
+                            <span class="status-chip status-active">{{ resume.direction }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% if resume.skills_list %}
+                    <ul class="skill-tags">
+                        {% for skill in resume.skills_list %}
+                            <li class="skill-tag">{{ skill }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+                {% if resume.experience %}
+                    <p class="pre-text">{{ resume.experience }}</p>
+                {% endif %}
+                <div class="candidate-links">
+                    {% if resume.user.email %}<a href="mailto:{{ resume.user.email }}">{{ resume.user.email }}</a>{% endif %}
+                    {% if resume.telegram %}<span>Telegram: {{ resume.telegram }}</span>{% endif %}
+                    {% if resume.github_url %}<a href="{{ resume.github_url }}" target="_blank" rel="noopener noreferrer">GitHub / GitLab</a>{% endif %}
+                    {% if resume.resume_link %}<a href="{{ resume.resume_link }}" target="_blank" rel="noopener noreferrer">Резюме</a>{% endif %}
+                </div>
+
+                {% if employer_internships %}
+                    <details class="invite-details">
+                        <summary class="button button-outline">Пригласить на стажировку</summary>
+                        <form class="application-decision-form" method="post" action="{% url 'invite_candidate' resume.user.id %}">
+                            {% csrf_token %}
+                            <div class="decision-grid">
+                                <div class="form-field">
+                                    <label for="inv-int-{{ resume.pk }}">Стажировка</label>
+                                    <select id="inv-int-{{ resume.pk }}" name="internship_id">
+                                        {% for internship in employer_internships %}
+                                            <option value="{{ internship.id }}">{{ internship.title }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="form-field">
+                                    <label for="inv-msg-{{ resume.pk }}">Сообщение студенту</label>
+                                    <input type="text" id="inv-msg-{{ resume.pk }}" name="message"
+                                           placeholder="Понравились ваши проекты, приглашаем на стажировку!">
+                                </div>
+                            </div>
+                            <button class="button button-primary" type="submit">Отправить приглашение</button>
+                        </form>
+                    </details>
+                {% endif %}
+            </article>
+        {% empty %}
+            <div class="empty-state">
+                <span class="empty-mark material-symbols-outlined" aria-hidden="true">group</span>
+                <h3>Подходящих кандидатов не найдено</h3>
+                <p>Попробуйте смягчить фильтры поиска.</p>
+            </div>
+        {% endfor %}
+    </div>
+{% endblock %}

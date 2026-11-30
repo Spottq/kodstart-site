@@ -8,7 +8,7 @@
     <script src="{% static 'internships/js/theme.js' %}"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&amp;icon_names=add,business_center,close,code,dark_mode,description,edit,expand_more,inbox,light_mode,notifications,person,school,search,visibility,visibility_off&amp;display=block">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&amp;icon_names=add,apartment,bookmark,business_center,calendar_month,check_circle,close,code,content_copy,dark_mode,description,edit,expand_more,group,inbox,laptop_chromebook,light_mode,location_on,notifications,open_in_new,person,schedule,school,search,send,share,verified,visibility,visibility_off&amp;display=block">
     <link rel="stylesheet" href="{% static 'internships/css/home.css' %}?v=20261127-2">
     <link rel="stylesheet" href="{% static 'users/css/workspace.css' %}">
     {% if user.is_authenticated %}
@@ -41,7 +41,7 @@
         {% if messages %}
             <ul class="site-messages" aria-label="Сообщения">
                 {% for message in messages %}
-                    <li>{{ message }}</li>
+                    <li class="message-{{ message.level_tag }}">{{ message }}</li>
                 {% endfor %}
             </ul>
         {% endif %}

@@ -1,52 +1,78 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Кабинет колледжа - КодСтарт</title>
-</head>
-<body>
-    <header>
-        <a href="/">КодСтарт</a>
-        <a href="{% url 'profile' %}">Мой профиль</a>
-    </header>
-    <main>
-        <h1>Кабинет колледжа</h1>
-        {% if college_profile %}
-            <h2>{{ college_profile.college_name }}</h2>
-        {% else %}
-            <p>Профиль колледжа пока не заполнен.</p>
-        {% endif %}
-        {% if messages %}
-            {% for message in messages %}
-                <p>{{ message }}</p>
-            {% endfor %}
-        {% endif %}
-        <h2>Стажировки на проверку</h2>
+{% extends 'users/workspace_base.html' %}
+
+{% block title %}Кабинет учебного заведения — КодСтарт{% endblock %}
+
+{% block content %}
+    <section class="workspace-heading" aria-labelledby="college-title">
+        <div>
+            <h1 id="college-title">Кабинет колледжа / вуза</h1>
+            {% if college_profile %}
+                <p>{{ college_profile.college_name }} · {{ college_profile.get_institution_type_display }}</p>
+            {% else %}
+                <p>Профиль учебного заведения пока не заполнен.</p>
+            {% endif %}
+        </div>
+    </section>
+
+    <div class="funnel-tabs" aria-label="Статус проверки стажировок">
+        <a class="funnel-tab{% if current_tab == 'pending' %} is-active{% endif %}" href="?tab=pending">
+            На проверке <span class="funnel-count">{{ pending_count }}</span>
+        </a>
+        <a class="funnel-tab{% if current_tab == 'approved' %} is-active{% endif %}" href="?tab=approved">
+            Подтверждённые <span class="funnel-count">{{ approved_count }}</span>
+        </a>
+        <a class="funnel-tab{% if current_tab == 'rejected' %} is-active{% endif %}" href="?tab=rejected">
+            Отклонённые <span class="funnel-count">{{ rejected_count }}</span>
+        </a>
+    </div>
+
+    <section class="workspace-list" aria-labelledby="pending-practice-title">
+        <h2 id="pending-practice-title">
+            {% if current_tab == 'approved' %}Подтверждённые для практики
+            {% elif current_tab == 'rejected' %}Отклонённые стажировки
+            {% else %}Стажировки на проверку практики{% endif %}
+        </h2>
         {% for internship in internships %}
-            <article>
-                <h3>{{ internship.title }}</h3>
-                <p><strong>Компания:</strong> {{ internship.company }}</p>
-                <p><strong>Город:</strong> {{ internship.city|default:"Не указан" }}</p>
-                <p><strong>Направление:</strong> {{ internship.get_direction_display }}</p>
-                <p><strong>Условия:</strong> {{ internship.conditions }}</p>
-                <p><strong>Требования:</strong> {{ internship.requirements }}</p>
-                <p><strong>Статус:</strong> {{ internship.get_practice_status_display }}</p>
-                <form method="POST"
-                      action="{% url 'update_practice_status' internship.id %}">
+            <article class="surface-panel workspace-card" aria-labelledby="practice-internship-{{ internship.pk }}">
+                <div class="workspace-card-heading">
+                    <div>
+                        <h3 id="practice-internship-{{ internship.pk }}">
+                            <a href="{% url 'internship_detail' internship.id %}">{{ internship.title }}</a>
+                        </h3>
+                        <p>{{ internship.company }}{% if internship.city %} · {{ internship.city }}{% endif %} · {{ internship.get_direction_display }}</p>
+                    </div>
+                    <span class="status-chip status-practice-{{ internship.practice_status }}">{{ internship.get_practice_status_display }}</span>
+                </div>
+                <dl class="account-details candidate-details">
+                    <div><dt>Формат работы</dt><dd>{{ internship.get_work_format_display }}</dd></div>
+                    <div><dt>График</dt><dd>{{ internship.get_schedule_display }}</dd></div>
+                    <div><dt>Продолжительность</dt><dd>{{ internship.get_duration_display }}</dd></div>
+                    <div><dt>Минимальный курс</dt><dd>{% if internship.minimum_course %}От {{ internship.minimum_course }}-го курса{% else %}Любой курс{% endif %}</dd></div>
+                    <div><dt>Договор для практики</dt><dd>{% if internship.practice_documents %}Оформляется{% else %}Не указано{% endif %}</dd></div>
+                    <div><dt>Требования</dt><dd>{{ internship.requirements }}</dd></div>
+                    <div><dt>Условия</dt><dd>{{ internship.conditions }}</dd></div>
+                </dl>
+                <form class="application-decision-form" method="post" action="{% url 'update_practice_status' internship.id %}">
                     {% csrf_token %}
-                    <button type="submit" name="status" value="approved">
-                        Подтвердить
-                    </button>
-                    <button type="submit" name="status" value="rejected">
-                        Отклонить
-                    </button>
+                    <input type="hidden" name="tab" value="{{ current_tab }}">
+                    <div class="form-field">
+                        <label for="comment-{{ internship.pk }}">Комментарий для работодателя и студентов</label>
+                        <input type="text" id="comment-{{ internship.pk }}" name="comment"
+                               value="{{ internship.practice_comment }}"
+                               placeholder="Например: подходит для ПМ.02 или укажите причину отклонения">
+                    </div>
+                    <div class="workspace-card-actions">
+                        <button class="button button-primary" type="submit" name="status" value="approved">Подтвердить</button>
+                        <button class="button button-outline button-danger" type="submit" name="status" value="rejected">Отклонить</button>
+                    </div>
                 </form>
             </article>
-            <hr>
         {% empty %}
-            <p>Пока нет стажировок, ожидающих проверки.</p>
+            <div class="empty-state">
+                <span class="empty-mark material-symbols-outlined" aria-hidden="true">school</span>
+                <h3>В этом разделе стажировок нет</h3>
+                <p>Новые предложения для производственной практики появятся здесь.</p>
+            </div>
         {% endfor %}
-    </main>
-</body>
-</html>
+    </section>
+{% endblock %}

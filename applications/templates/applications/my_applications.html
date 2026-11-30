@@ -14,12 +14,38 @@
             <article class="surface-panel workspace-card">
                 <div class="workspace-card-heading">
                     <div>
-                        <h2>{{ application.internship.title }}</h2>
+                        <h2><a href="{% url 'internship_detail' application.internship.id %}">{{ application.internship.title }}</a></h2>
                         <p>{{ application.internship.company }}{% if application.internship.city %} · {{ application.internship.city }}{% endif %}</p>
-                        <p>Отклик от <time datetime="{{ application.created_at|date:'c' }}">{{ application.created_at|date:"d.m.Y" }}</time></p>
+                        <p>
+                            Отклик от <time datetime="{{ application.created_at|date:'c' }}">{{ application.created_at|date:"d.m.Y" }}</time>
+                            {% if application.for_practice %} · Как производственная практика{% endif %}
+                            {% if not application.internship.is_published %} · Приём откликов завершён{% endif %}
+                        </p>
                     </div>
-                    <span class="status-chip">{{ application.get_status_display }}</span>
+                    <span class="status-chip status-{{ application.status }}">{{ application.get_status_display }}</span>
                 </div>
+                {% if application.cover_letter %}
+                    <div class="cover-letter-box">
+                        <strong>Ваше сопроводительное письмо</strong>
+                        <p>{{ application.cover_letter }}</p>
+                    </div>
+                {% endif %}
+                {% if application.employer_feedback %}
+                    <div class="feedback-box">
+                        <strong>Ответ работодателя</strong>
+                        <p>{{ application.employer_feedback }}</p>
+                    </div>
+                {% endif %}
+                {% if application.status == 'pending' or application.status == 'test_task' or application.status == 'interview' %}
+                    <div class="workspace-card-actions">
+                        <a class="button button-outline" href="{% url 'internship_detail' application.internship.id %}">Открыть стажировку</a>
+                        <form method="post" action="{% url 'withdraw_application' application.id %}"
+                              onsubmit="return confirm('Отозвать отклик на эту стажировку?');">
+                            {% csrf_token %}
+                            <button class="button button-text button-danger" type="submit">Отозвать отклик</button>
+                        </form>
+                    </div>
+                {% endif %}
             </article>
         {% empty %}
             <div class="empty-state">

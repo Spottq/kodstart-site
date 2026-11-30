@@ -16,7 +16,8 @@
             <div class="form-field">{{ form.password1.as_field_group }}</div>
             <div class="form-field">{{ form.password2.as_field_group }}</div>
             <fieldset class="college-fields" id="college-fields">
-                <legend>Информация о колледже</legend>
+                <legend>Информация об учебном заведении</legend>
+                <div class="form-field">{{ form.institution_type.as_field_group }}</div>
                 <div class="form-field">{{ form.college_name.as_field_group }}</div>
                 <div class="form-field">{{ form.position.as_field_group }}</div>
                 <div class="form-field">{{ form.contact_phone.as_field_group }}</div>
@@ -24,6 +25,6 @@
             </fieldset>
             <button class="button button-primary account-submit" type="submit">Зарегистрироваться</button>
         </form>
-        <p class="auth-links">Уже есть аккаунт? <a href="{% url 'login' %}?role={{ form.role.value|urlencode }}">Войти</a></p>
+        <p class="auth-links">Уже есть аккаунт? <a href="{% url 'login' %}?role={{ form.role.value|default:'applicant'|urlencode }}">Войти</a></p>
     </section>
 {% endblock %}

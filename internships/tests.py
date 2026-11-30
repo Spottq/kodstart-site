@@ -7,10 +7,10 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from applications.models import Application, Notification
-from users.models import Resume
+from users.models import CompanyProfile, Resume, sync_skills
 
 from .forms import InternshipForm
-from .models import Internship
+from .models import Internship, PracticeReview
 
 
 @override_settings(STORAGES={
@@ -21,9 +21,11 @@ class CatalogSearchTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         employer = get_user_model().objects.create_user(username='employer', role='employer')
+        nord = CompanyProfile.objects.create(user=employer, name='Норд', city='Москва')
+        lab = CompanyProfile.objects.create(user=employer, name='Стажёр Лаб', city='Казань')
         cls.developer = Internship.objects.create(
             title='Стажёр C++',
-            company='Норд',
+            company_profile=nord,
             city='Москва',
             direction='backend',
             language='cpp',
@@ -32,11 +34,10 @@ class CatalogSearchTests(TestCase):
             schedule='flexible',
             duration='3_months',
             work_format='hybrid',
-            employer=employer,
         )
         cls.analyst = Internship.objects.create(
             title='Аналитик данных',
-            company='Стажёр Лаб',
+            company_profile=lab,
             city='Казань',
             direction='data',
             language='sql',
@@ -44,7 +45,6 @@ class CatalogSearchTests(TestCase):
             schedule='part_time',
             duration='2_months',
             work_format='remote',
-            employer=employer,
         )
 
     def test_query_matches_title_or_company_without_cyrillic_case(self):
@@ -99,10 +99,10 @@ class CatalogSearchTests(TestCase):
             response.context['internships'], [self.developer, self.analyst], ordered=False
         )
 
-    def test_catalog_offers_only_courses_one_to_four(self):
-        response = self.client.get(reverse('home'), {'course': '5'})
+    def test_catalog_offers_courses_one_to_six(self):
+        response = self.client.get(reverse('home'), {'course': '7'})
 
-        self.assertEqual([value for value, _ in response.context['course_choices']], [1, 2, 3, 4])
+        self.assertEqual([value for value, _ in response.context['course_choices']], [1, 2, 3, 4, 5, 6])
         self.assertIsNone(response.context['selected_course'])
 
     def test_catalog_ignores_the_removed_salary_filter(self):
@@ -114,13 +114,13 @@ class CatalogSearchTests(TestCase):
             response.context['internships'], [self.developer, self.analyst], ordered=False
         )
 
-    def test_listing_form_allows_legacy_course_only_on_its_existing_listing(self):
+    def test_listing_form_offers_courses_one_to_six(self):
         new_field = InternshipForm().fields['minimum_course']
-        self.assertEqual([value for value, _ in new_field.choices], ['', 1, 2, 3, 4])
+        self.assertEqual([value for value, _ in new_field.choices], ['', 1, 2, 3, 4, 5, 6])
 
         self.developer.minimum_course = 5
         existing_field = InternshipForm(instance=self.developer).fields['minimum_course']
-        self.assertEqual([value for value, _ in existing_field.choices], ['', 1, 2, 3, 4, 5])
+        self.assertEqual([value for value, _ in existing_field.choices], ['', 1, 2, 3, 4, 5, 6])
 
     def test_language_matches_listings_independently_of_direction(self):
         response = self.client.get(reverse('home'), {'language': 'sql'})
@@ -181,6 +181,8 @@ class CatalogSearchTests(TestCase):
             'company': 'Норд',
             'direction': 'backend',
             'language': 'go',
+            'entry_level': 'zero',
+            'skills': 'Go, PostgreSQL, Docker',
             'city': 'Москва',
             'minimum_course': 2,
             'salary': 60000,
@@ -193,7 +195,7 @@ class CatalogSearchTests(TestCase):
 
         response = self.client.post(reverse('create_internship'), fields)
         self.assertRedirects(response, reverse('my_internships'))
-        internship = Internship.objects.get(title=fields['title'], employer=self.developer.employer)
+        internship = Internship.objects.get(title=fields['title'], company_profile__user=self.developer.employer)
         self.assertTrue(internship.is_published)
         self.assertContains(self.client.get(reverse('home')), internship.title)
 
@@ -235,3 +237,140 @@ class CatalogSearchTests(TestCase):
         )
         self.assertEqual(response.status_code, 404)
         self.assertEqual(self.client.get(reverse('internship_applications', args=[self.developer.pk])).status_code, 404)
+
+    def test_invalid_catalog_filter_values_are_ignored(self):
+        response = self.client.get(reverse('home'), {
+            'direction': 'unknown',
+            'language': 'brainfuck',
+            'schedule': 'nights',
+            'work_format': 'space',
+        })
+        self.assertFalse(response.context['has_filters'])
+        self.assertQuerySetEqual(
+            response.context['internships'], [self.developer, self.analyst], ordered=False
+        )
+
+    def test_city_filter_does_not_match_substring_cities(self):
+        sib = CompanyProfile.objects.create(user=self.developer.employer, name='Сибирь')
+        omsk_co = CompanyProfile.objects.create(user=self.developer.employer, name='ОмскТех')
+        tomsk = Internship.objects.create(
+            title='Стажёр QA',
+            company_profile=sib,
+            city='Томск',
+            direction='qa',
+            salary=0,
+            schedule='flexible',
+            duration='1_month',
+            work_format='remote',
+        )
+        omsk = Internship.objects.create(
+            title='Стажёр DevOps',
+            company_profile=omsk_co,
+            city='Омск',
+            direction='devops',
+            salary=30000,
+            schedule='full_time',
+            duration='3_months',
+            work_format='office',
+        )
+        response = self.client.get(reverse('home'), {'city': 'Омск'})
+        self.assertQuerySetEqual(response.context['internships'], [omsk])
+        self.assertNotIn(tomsk, response.context['internships'])
+
+    def test_practice_status_labels_and_recheck_on_edit(self):
+        PracticeReview.objects.create(internship=self.developer, status='rejected')
+        PracticeReview.objects.create(internship=self.analyst, status='approved')
+
+        home_response = self.client.get(reverse('home'))
+        self.assertContains(home_response, 'Подходит для практики · подтверждено')
+        self.assertContains(home_response, 'Без оплаты') if self.analyst.salary == 0 else None
+
+        self.client.force_login(self.developer.employer)
+        self.client.post(reverse('edit_internship', args=[self.developer.pk]), {
+            'title': self.developer.title,
+            'company': self.developer.company,
+            'direction': self.developer.direction,
+            'language': self.developer.language,
+            'entry_level': 'zero',
+            'city': self.developer.city,
+            'minimum_course': self.developer.minimum_course,
+            'salary': 0,
+            'schedule': self.developer.schedule,
+            'duration': self.developer.duration,
+            'work_format': self.developer.work_format,
+            'practice_available': 'on',
+            'requirements': 'C++',
+            'conditions': 'Ментор',
+        })
+        self.developer.refresh_from_db()
+        self.assertEqual(self.developer.practice_status, 'pending')
+        self.assertContains(self.client.get(reverse('home')), 'Без оплаты')
+        self.assertContains(self.client.get(reverse('home')), 'Заявлено для практики · на проверке')
+
+    def test_applicant_sees_applied_badge_and_next_preserves_local_filters(self):
+        applicant = get_user_model().objects.create_user(username='student-filter', role='applicant')
+        Resume.objects.create(user=applicant, education='Колледж')
+        self.client.force_login(applicant)
+
+        filtered_url = f"{reverse('home')}?direction=backend"
+        response = self.client.post(
+            reverse('apply_internship', args=[self.developer.pk]),
+            {'next': filtered_url},
+        )
+        self.assertRedirects(response, filtered_url)
+        self.assertContains(self.client.get(filtered_url), 'Вы откликнулись')
+
+        external_response = self.client.post(
+            reverse('apply_internship', args=[self.analyst.pk]),
+            {'next': 'https://evil.example/'},
+        )
+        self.assertRedirects(external_response, reverse('home'))
+
+    def test_detail_page_increments_views_and_saved_toggle_works(self):
+        detail_url = reverse('internship_detail', args=[self.developer.pk])
+        self.assertContains(self.client.get(detail_url), self.developer.title)
+        self.developer.refresh_from_db()
+        self.assertEqual(self.developer.views_count, 1)
+
+        applicant = get_user_model().objects.create_user(username='saved-student', role='applicant')
+        self.client.force_login(applicant)
+        self.client.post(reverse('toggle_saved_internship', args=[self.developer.pk]))
+        self.assertContains(self.client.get(reverse('saved_internships')), self.developer.title)
+
+    def test_duplicate_internship_creates_unpublished_copy(self):
+        self.client.force_login(self.developer.employer)
+        response = self.client.post(reverse('duplicate_internship', args=[self.developer.pk]))
+        copy = Internship.objects.get(title=f'{self.developer.title} (копия)')
+        self.assertFalse(copy.is_published)
+        self.assertRedirects(response, reverse('edit_internship', args=[copy.pk]))
+
+    def test_employer_company_profile_candidates_and_withdraw(self):
+        self.client.force_login(self.developer.employer)
+        self.client.post(reverse('company_profile'), {
+            'name': 'Норд Тех',
+            'city': 'Москва',
+            'tech_stack': 'C++, Go, Docker',
+        })
+        self.assertEqual(self.developer.employer.company_profiles.first().name, 'Норд Тех')
+
+        student = get_user_model().objects.create_user(username='cand-student', role='applicant', full_name='Тест Студент')
+        r = Resume.objects.create(user=student, education='ИТМО', looking_for_practice=True)
+        sync_skills(r.skills, 'C++, Git')
+        cand_response = self.client.get(reverse('employer_candidates'), {'practice': '1'})
+        self.assertContains(cand_response, 'Тест Студент')
+
+        self.client.post(reverse('invite_candidate', args=[student.pk]), {
+            'internship_id': self.developer.pk,
+            'message': 'Ждём вас!',
+        })
+        self.assertTrue(Notification.objects.filter(user=student).exists())
+
+        self.client.force_login(student)
+        self.client.post(reverse('apply_internship', args=[self.developer.pk]), {
+            'cover_letter': 'Очень хочу на стажировку',
+            'for_practice': '1',
+        })
+        app = Application.objects.get(applicant=student, internship=self.developer)
+        self.assertTrue(app.for_practice)
+        self.assertRedirects(self.client.post(reverse('withdraw_application', args=[app.pk])), reverse('my_applications'))
+        self.assertFalse(Application.objects.filter(pk=app.pk).exists())

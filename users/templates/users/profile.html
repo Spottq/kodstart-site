@@ -3,6 +3,9 @@
 {% block title %}Мой профиль — КодСтарт{% endblock %}
 
 {% block content %}
+    {% if user.role == 'applicant' %}
+        {% include 'users/student_tabs.html' %}
+    {% endif %}
     <div class="profile-layout">
         <section class="surface-panel workspace-card" aria-labelledby="profile-title">
             <div class="profile-identity">
@@ -26,11 +29,14 @@
             {% if user.role == 'applicant' %}
                 <a href="{% url 'resume' %}"><span class="material-symbols-outlined" aria-hidden="true">description</span>Моё резюме</a>
                 <a href="{% url 'my_applications' %}"><span class="material-symbols-outlined" aria-hidden="true">inbox</span>Мои отклики</a>
+                <a href="{% url 'saved_internships' %}"><span class="material-symbols-outlined" aria-hidden="true">bookmark</span>Избранное</a>
             {% elif user.role == 'employer' %}
                 <a href="{% url 'my_internships' %}"><span class="material-symbols-outlined" aria-hidden="true">business_center</span>Кабинет работодателя</a>
                 <a href="{% url 'employer_applications' %}"><span class="material-symbols-outlined" aria-hidden="true">inbox</span>Отклики на стажировки</a>
+                <a href="{% url 'employer_candidates' %}"><span class="material-symbols-outlined" aria-hidden="true">group</span>База студентов</a>
+                <a href="{% url 'company_profile' %}"><span class="material-symbols-outlined" aria-hidden="true">apartment</span>Профиль компании</a>
             {% elif user.role == 'college' %}
-                <a href="{% url 'college_dashboard' %}"><span class="material-symbols-outlined" aria-hidden="true">school</span>Кабинет колледжа</a>
+                <a href="{% url 'college_dashboard' %}"><span class="material-symbols-outlined" aria-hidden="true">school</span>Кабинет колледжа / вуза</a>
             {% endif %}
             <a href="{% url 'home' %}"><span class="material-symbols-outlined" aria-hidden="true">search</span>Каталог стажировок</a>
         </section>
