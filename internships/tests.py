@@ -334,8 +334,29 @@ class CatalogSearchTests(TestCase):
 
         applicant = get_user_model().objects.create_user(username='saved-student', role='applicant')
         self.client.force_login(applicant)
-        self.client.post(reverse('toggle_saved_internship', args=[self.developer.pk]))
+        self.assertContains(self.client.get(detail_url), 'Отправить отклик')
+        self.assertRedirects(
+            self.client.post(reverse('toggle_saved_internship', args=[self.developer.pk])),
+            detail_url,
+        )
+        self.assertContains(self.client.get(detail_url), 'В избранном')
         self.assertContains(self.client.get(reverse('saved_internships')), self.developer.title)
+
+    def test_only_the_employer_can_open_their_unpublished_listing(self):
+        self.developer.is_published = False
+        self.developer.save(update_fields=['is_published'])
+        detail_url = reverse('internship_detail', args=[self.developer.pk])
+
+        self.assertEqual(self.client.get(detail_url).status_code, 404)
+
+        other = get_user_model().objects.create_user(username='non-owner', role='employer')
+        self.client.force_login(other)
+        self.assertEqual(self.client.get(detail_url).status_code, 404)
+
+        self.client.force_login(self.developer.employer)
+        self.assertContains(self.client.get(detail_url), self.developer.title)
+        self.developer.refresh_from_db()
+        self.assertEqual(self.developer.views_count, 0)
 
     def test_duplicate_internship_creates_unpublished_copy(self):
         self.client.force_login(self.developer.employer)

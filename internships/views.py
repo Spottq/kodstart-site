@@ -202,7 +202,7 @@ def internship_detail(request, internship_id):
         ).prefetch_related('skills', 'company_profile__tech_stack'),
         pk=internship_id,
     )
-    is_owner = request.user.is_authenticated and request.user_id == internship.employer_id
+    is_owner = request.user.is_authenticated and request.user.pk == internship.employer_id
     if not internship.is_published and not is_owner:
         raise Http404('Стажировка не найдена.')
     if not is_owner:
