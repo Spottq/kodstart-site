@@ -110,7 +110,7 @@ _BLACKLIST_MARKERS = (
     'продавец',
     'кассир',
     'курьер',
-    'водитель',
+    'водител',
     'грузчик',
     'кладовщик-грузчик',
     'официант',
@@ -139,6 +139,15 @@ _BLACKLIST_MARKERS = (
     'прораб',
     'маляр',
     'штукатур',
+    'ремонтировщик',
+    'комбайн',
+    'машинист',
+    'разнорабоч',
+    'комплектовщик',
+    'монтажник',
+    'упаковщик',
+    'арматурщик',
+    'рабочий персонал',
     # Педагогика / творчество / HR / SMM
     'учитель',
     'преподаватель',
@@ -409,13 +418,14 @@ _WORD_BOUNDARY_KEYWORDS = {
     'java',
     'c#',
     'c++',
-    'водитель',
     'intern',
     'trainee',
     'junior',
     'спо',
     'пту',
 }
+
+_PREFIX_BOUNDARY_KEYWORDS = {'водител'}
 
 _COLLEGE_SIGNALS = (
     'спо',
@@ -470,6 +480,9 @@ _UNIVERSITY_ONLY_TEXT_MARKERS = (
 def _contains_keyword(text: str, keyword: str) -> bool:
     if not text:
         return False
+    if keyword in _PREFIX_BOUNDARY_KEYWORDS:
+        pattern = rf'(?<![a-zа-яё0-9]){re.escape(keyword)}'
+        return bool(re.search(pattern, text))
     if keyword in _WORD_BOUNDARY_KEYWORDS:
         pattern = rf'(?<![a-zа-яё0-9]){re.escape(keyword)}(?![a-zа-яё0-9])'
         return bool(re.search(pattern, text))
