@@ -406,7 +406,7 @@
                     <div class="results-list">
                         ${data.items.length
                             ? data.items.map((item) => renderCard(item, savedSet)).join('')
-                            : '<div class="empty-state">' + icon('search_off') + '<h3>Стажировки не найдены</h3><p>Попробуйте изменить запрос или фильтры.</p></div>'
+                            : '<div class="empty-state"><span class="empty-mark material-symbols-outlined" aria-hidden="true">search_off</span><h3>Стажировки не найдены</h3><p>Попробуйте изменить запрос или фильтры.</p></div>'
                         }
                     </div>
 
@@ -642,11 +642,11 @@
         rootEl.innerHTML = `
             <main class="workspace-width workspace-main">
                 <section class="auth-panel surface-panel login-panel">
-                    <h1>Вход в Стажировки</h1>
+                    <h1>Вход</h1>
                     <form class="account-form" id="login-form">
                         <div class="form-field">
                             <label for="login-email">Электронная почта</label>
-                            <input type="email" id="login-email" required placeholder="student@kmpo.ru">
+                            <input type="email" id="login-email" required placeholder="name@example.com">
                         </div>
                         <div class="form-field">
                             <label for="login-password">Пароль</label>
@@ -695,7 +695,7 @@
                             </select>
                         </div>
                         <div class="form-field"><label for="reg-name">ФИО</label><input id="reg-name" required></div>
-                        <div class="form-field"><label for="reg-email">Электронная почта</label><input type="email" id="reg-email" required></div>
+                        <div class="form-field"><label for="reg-email">Электронная почта</label><input type="email" id="reg-email" required placeholder="name@example.com"></div>
                         <div class="form-field"><label for="reg-pass">Пароль</label><input type="password" id="reg-pass" required minlength="4"></div>
                         <fieldset class="college-fields hidden" id="reg-college-fields">
                             <legend>Информация о колледже</legend>
@@ -752,6 +752,7 @@
         if (!state.user) { window.location.hash = '#/login'; return; }
         const u = state.user;
         const m = state.meta;
+        const collegeStatusMap = { approved: 'подтверждён', pending: 'на проверке', rejected: 'отклонён' };
 
         rootEl.innerHTML = `
             <main class="workspace-width workspace-main">
@@ -769,7 +770,7 @@
                             <div><dt>ФИО</dt><dd>${esc(u.full_name || 'Не указано')}</dd></div>
                             <div><dt>Электронная почта</dt><dd>${esc(u.email)}</dd></div>
                             ${u.role === 'applicant' ? `<div><dt>Специальность</dt><dd>${esc(u.preferred_specialty_display || 'Не выбрана')}</dd></div>` : ''}
-                            ${u.role === 'college' ? `<div><dt>Колледж</dt><dd>${esc(u.college_name || 'Колледж')} (${esc(u.college_status)})</dd></div>` : ''}
+                            ${u.role === 'college' ? `<div><dt>Колледж</dt><dd>${esc(u.college_name || 'Колледж')}${collegeStatusMap[u.college_status] ? ` · ${collegeStatusMap[u.college_status]}` : ''}</dd></div>` : ''}
                         </dl>
                         ${u.role === 'applicant' ? `
                             <form class="account-form" id="pref-spec-form">
@@ -864,7 +865,7 @@
                                 </div>
                             </article>
                         `;
-                    }).join('') : `<div class="empty-state">${icon('bookmark')}<h3>В избранном пока пусто</h3></div>`}
+                    }).join('') : '<div class="empty-state"><span class="empty-mark material-symbols-outlined" aria-hidden="true">bookmark</span><h3>В избранном пока пусто</h3><p>Нажмите на иконку закладки в каталоге, чтобы сохранить интересную стажировку.</p></div>'}
                 </div>
             </main>
         `;
@@ -923,7 +924,7 @@
                                 </form>
                             </article>
                         `;
-                    }).join('') : `<div class="empty-state">${icon('inbox')}<h3>Переходов и откликов пока нет</h3></div>`}
+                    }).join('') : '<div class="empty-state"><span class="empty-mark material-symbols-outlined" aria-hidden="true">inbox</span><h3>Переходов и откликов пока нет</h3><p>Когда вы нажмёте «Откликнуться» в каталоге, стажировка автоматически появится здесь.</p></div>'}
                 </div>
             </main>
         `;
@@ -1002,7 +1003,7 @@
                                     <button class="button button-text button-danger" type="button" data-del-intern="${item.id}">Удалить</button>
                                 </div>
                             </article>
-                        `).join('') : `<div class="empty-state">${icon('school')}<h3>В этом разделе стажировок нет</h3></div>`}
+                        `).join('') : '<div class="empty-state"><span class="empty-mark material-symbols-outlined" aria-hidden="true">school</span><h3>В этом разделе стажировок нет</h3><p>Добавьте стажировку вручную или запустите автопарсинг с внешних сайтов.</p></div>'}
                     </div>
 
                     <section class="surface-panel workspace-card parser-status-panel">
@@ -1102,7 +1103,7 @@
                 <section class="surface-panel editor-panel">
                     <h1>${editId ? 'Редактирование стажировки' : 'Новая стажировка от колледжа'}</h1>
                     <form class="account-form editor-form" id="college-editor-form">
-                        <div class="form-field"><label>Название стажировки</label><input name="title" required value="${esc(v.title)}"></div>
+                        <div class="form-field" data-field="title"><label>Название стажировки</label><input name="title" required value="${esc(v.title)}"></div>
                         <div class="form-field"><label>Компания / организация</label><input name="company_name" required value="${esc(v.company_name)}"></div>
                         <div class="form-field">
                             <label>Специальность</label>
@@ -1139,8 +1140,8 @@
                         </div>
                         <div class="form-field"><label>Зарплата от (₽, 0 — без оплаты)</label><input type="number" name="salary" value="${v.salary ?? ''}"></div>
                         <div class="form-field"><label>Ключевые навыки (через запятую)</label><input name="skills" value="${esc((v.skills || []).join(', '))}"></div>
-                        <div class="form-field"><label>Требования</label><textarea name="requirements" rows="3">${esc(v.requirements)}</textarea></div>
-                        <div class="form-field"><label>Условия и контакты</label><textarea name="conditions" rows="3">${esc(v.conditions)}</textarea></div>
+                        <div class="form-field" data-field="requirements"><label>Требования</label><textarea name="requirements" rows="3">${esc(v.requirements)}</textarea></div>
+                        <div class="form-field" data-field="conditions"><label>Условия и контакты</label><textarea name="conditions" rows="3">${esc(v.conditions)}</textarea></div>
                         <div class="form-actions">
                             <button class="button button-primary" type="submit">${editId ? 'Сохранить изменения' : 'Опубликовать стажировку'}</button>
                             <a class="button button-outline" href="#/college">Отмена</a>

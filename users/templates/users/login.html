@@ -6,7 +6,7 @@
 
 {% block content %}
     <section class="auth-panel surface-panel login-panel" aria-labelledby="login-title">
-        <h1 id="login-title">Вход в Стажировки</h1>
+        <h1 id="login-title">Вход</h1>
         <nav class="role-switch" aria-label="Тип аккаунта">
             <a href="{% url 'login' %}{% querystring role='applicant' %}"{% if role == 'applicant' %} aria-current="page"{% endif %}>
                 <span class="material-symbols-outlined" aria-hidden="true">person</span>

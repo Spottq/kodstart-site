@@ -15,7 +15,7 @@ KNOWN_SOURCES = [
         'name': 'hh.ru',
         'url': 'https://hh.ru/stazhirovki',
         'enabled': True,
-        'note': 'Поиск стажировок по отделениям КМПО',
+        'note': 'Поиск стажировок для студентов СПО без опыта',
     },
     {
         'key': 'trudvsem',
