@@ -117,7 +117,6 @@
                     </a>
                 </nav>`;
 
-        // Каталог использует сетку «сайдбар + контент», внутренние страницы — простую шапку как в Django (workspace_base.html)
         headerEl.className = isHome ? 'page-grid navbar' : 'workspace-header workspace-width';
         headerEl.innerHTML = `
             <a class="brand" href="#/">
@@ -188,7 +187,6 @@
         try {
             await apiFetch(`/api/internships/${internshipId}/click/`, { method: 'POST', keepalive: true });
         } catch {
-            // Переход на внешний сайт уже открыт
         }
     }
 

@@ -1,5 +1,3 @@
-"""Парсер стажировок с портала «Работа России» (trudvsem.ru OpenData API)."""
-
 from __future__ import annotations
 
 from .base import (

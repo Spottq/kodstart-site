@@ -109,7 +109,6 @@ class CollegeProfile(models.Model):
         return f'{self.college_name} — {self.user.full_name or self.user.username}'
 
 
-
 class AuthToken(models.Model):
     key = models.CharField(max_length=64, unique=True, db_index=True)
     user = models.ForeignKey(

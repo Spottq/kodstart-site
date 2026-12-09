@@ -1,5 +1,3 @@
-"""Парсер стажировок с hh.ru по профильным направлениям КМПО РАНХиГС."""
-
 from __future__ import annotations
 
 import html
@@ -40,7 +38,7 @@ class HHParser(BaseParser):
             params = urlencode(
                 [
                     ('text', query),
-                    ('area', '1'),  # Москва
+                    ('area', '1'),
                     ('items_on_page', '20'),
                     ('search_field', 'name'),
                     ('education', 'not_required_or_not_specified'),
@@ -60,7 +58,7 @@ class HHParser(BaseParser):
         return list(items_by_id.values())
 
     def _extract_from_html(self, html_text: str) -> list[ParsedInternship]:
-        # Пробуем извлечь структурированный JSON из HH-Lux-InitialState
+
         match = re.search(
             r'<template[^>]*id=["\']HH-Lux-InitialState["\'][^>]*>(.*?)</template>',
             html_text,
@@ -68,6 +66,7 @@ class HHParser(BaseParser):
         )
         if match:
             try:
+                # HH-Lux-InitialState хранит HTML-экранированный JSON
                 state = json.loads(html.unescape(match.group(1)))
                 vacancies = (
                     state.get('vacancySearchResult', {}).get('vacancies')
@@ -81,7 +80,7 @@ class HHParser(BaseParser):
             except (ValueError, TypeError):
                 pass
 
-        # Fallback: парсинг HTML-карточек через lxml по ссылкам serp-item__title
+
         doc = lhtml.fromstring(html_text)
         results: list[ParsedInternship] = []
         seen_ids: set[str] = set()

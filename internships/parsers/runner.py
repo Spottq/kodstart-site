@@ -1,5 +1,3 @@
-"""Оркестратор запуска парсеров, фильтрации по специальностям КМПО и сохранения в БД."""
-
 from __future__ import annotations
 
 import re
@@ -45,7 +43,6 @@ def get_active_parsers(source_keys: list[str] | tuple[str, ...] | None = None) -
 
 
 def purge_non_matching_parsed() -> int:
-    """Удаляет ранее спарсенные стажировки, не проходящие актуальный фильтр СПО/КМПО."""
     removed = 0
     for item in Internship.objects.filter(origin='parsed').prefetch_related('skills'):
         is_intern_source = item.source_key in ('fut', 'stadika', 'talent_mos')
@@ -65,7 +62,6 @@ def run_parsers(
     source_keys: list[str] | tuple[str, ...] | None = None,
     dry_run: bool = False,
 ) -> list[ParseRun]:
-    """Запускает выбранные парсеры, отсеивает лишние специальности и сохраняет результаты."""
     parsers = get_active_parsers(source_keys)
     runs: list[ParseRun] = []
 
@@ -137,6 +133,7 @@ def _upsert_parsed_internship(
     if existing is None and item.source_url:
         existing = Internship.objects.filter(source_url=item.source_url).first()
 
+
     # Не перезаписываем ручные объявления колледжа
     if existing is not None and existing.origin == 'college':
         return 'skipped'
@@ -169,7 +166,7 @@ def _upsert_parsed_internship(
             sync_skills(obj.skills, ', '.join(item.skills[:10]))
         return 'created'
 
-    # Обновляем поля спарсенной вакансии, сохраняя ручное решение колледжа по публикации
+
     for field, value in defaults.items():
         setattr(existing, field, value)
     existing.save()

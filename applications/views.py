@@ -22,7 +22,6 @@ def _is_valid_external_url(url: str) -> bool:
 
 
 def go_to_source(request, internship_id):
-    """Фиксирует переход на сайт-источник и перенаправляет студента на оригинальную вакансию."""
     internship = get_object_or_404(Internship, id=internship_id, is_published=True)
     if not _is_valid_external_url(internship.source_url):
         messages.info(

@@ -8,7 +8,7 @@ urlpatterns = [
     path('users/', include('users.urls')),
     path('', include('internships.urls')),
     path('applications/', include('applications.urls')),
-    # JSON API для статического фронтенда (GitHub Pages)
+
     path('api/health/', api_views.api_health, name='api_health'),
     path('api/meta/', api_views.api_meta, name='api_meta'),
     path('api/internships/', api_views.api_internships, name='api_internships'),

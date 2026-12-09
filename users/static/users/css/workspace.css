@@ -676,7 +676,6 @@
 }
 
 
-/* --- Расширенные кабинеты, детальная страница и воронка откликов --- */
 .heading-actions {
     display: flex;
     flex-wrap: wrap;
@@ -707,7 +706,7 @@
     margin-bottom: 1rem;
 }
 
-/* Сброс, hover/focus/active/selected для .funnel-tab — общий с .dept-chip/.sort-link в home.css */
+
 .funnel-tab {
     display: inline-flex;
     align-items: center;
@@ -923,7 +922,6 @@
     font-size: .8125rem;
 }
 
-/* .skill-tags, .skill-tag, .card-facts и .fact описаны в home.css (подключается раньше workspace.css) */
 
 @media (width < 840px) {
     .detail-layout,
@@ -938,7 +936,6 @@
 }
 
 
-/* === Панель парсера в кабинете колледжа === */
 .parser-status-panel {
     margin-top: 1.5rem;
     display: grid;
@@ -988,7 +985,7 @@
     font-size: .82rem;
 }
 
-/* === Адаптация внутренних страниц, детальной карточки и кабинетов для мобильных экранов === */
+
 @media (width < 640px) {
     .workspace-main {
         padding-block: .75rem 2.5rem;

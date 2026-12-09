@@ -342,7 +342,6 @@
         const textSpan = container.querySelector('.cselect-trigger-text');
         if (!trigger || !textSpan) return;
 
-        // В Django внутри контейнера есть реальные чекбоксы input[name="city"]; в SPA передаём options.cities
         const nativeCheckboxes = Array.from(container.querySelectorAll('input[type="checkbox"][name="city"]'));
         const cities = nativeCheckboxes.length
             ? nativeCheckboxes.map((cb) => cb.value)

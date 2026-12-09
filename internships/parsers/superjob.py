@@ -1,5 +1,3 @@
-"""Парсер стажировок через официальный REST API SuperJob v2.0."""
-
 from __future__ import annotations
 
 from datetime import datetime, timezone as dt_timezone

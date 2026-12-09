@@ -1,5 +1,3 @@
-"""Парсер стажировок со Стадики (russia.stadika.ru/internships)."""
-
 from __future__ import annotations
 
 from lxml import html as lhtml

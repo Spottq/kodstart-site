@@ -1,5 +1,3 @@
-"""Парсер стажировок с Changellenge (changellenge.com/vacancy/)."""
-
 from __future__ import annotations
 
 import re
@@ -37,7 +35,7 @@ class ChangellengeParser(BaseParser):
             if not slug or slug in items_by_id:
                 continue
 
-            # Ищем родительскую карточку вакансии
+
             card = link
             for _ in range(4):
                 parent = card.getparent()

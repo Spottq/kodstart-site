@@ -1,5 +1,3 @@
-"""Базовые типы и утилиты для парсеров стажировок."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -62,7 +60,6 @@ class ParsedInternship:
 
 
 def clean_text(raw: str | None) -> str:
-    """Очищает HTML-теги и лишние пробелы."""
     if not raw:
         return ''
     text = html.unescape(str(raw))
@@ -74,7 +71,6 @@ def clean_text(raw: str | None) -> str:
 
 
 def normalize_city(raw: str | None) -> str:
-    """Приводит название города к единому формату каталога."""
     text = clean_text(raw)
     if not text:
         return ''
@@ -86,7 +82,7 @@ def normalize_city(raw: str | None) -> str:
     for city in _KNOWN_CITIES:
         if city.lower() in lowered:
             return city
-    # Убираем префикс "г. " и метро после запятой
+
     text = re.sub(r'^(?:г\.|город)\s*', '', text, flags=re.IGNORECASE)
     text = text.split(',')[0].strip()
     return text[:100]
@@ -144,7 +140,6 @@ _SALARY_INLINE_RE = re.compile(
 
 
 def parse_salary_text(raw: str | None) -> tuple[int | None, int | None, str]:
-    """Разбирает строку зарплаты в (salary_from, salary_to, salary_text)."""
     cleaned = clean_text(raw)
     if not cleaned:
         return None, None, ''
@@ -187,7 +182,6 @@ def sanitize_title_and_salary(
     salary_to: int | None,
     salary_text: str = '',
 ) -> tuple[str, int | None, int | None, str]:
-    """Очищает заголовок от переносов и «утекшей» зарплаты, нормализует суммы."""
     cleaned_title = re.sub(r'\s+', ' ', clean_text(title)).strip()
 
     def _extract_from_title(match: re.Match[str]) -> str:

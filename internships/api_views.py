@@ -1,5 +1,3 @@
-"""JSON API для статического фронтенда (GitHub Pages) и мобильных/внешних клиентов."""
-
 from __future__ import annotations
 
 import json
@@ -623,7 +621,7 @@ def api_college_internship_detail(request, internship_id):
         internship.save(update_fields=['is_published'])
         return JsonResponse({'item': _serialize_internship(internship, full=True)})
 
-    # Полное редактирование: дополняем отсутствующие поля текущими значениями
+
     payload = {
         'title': data.get('title', internship.title),
         'company_name': data.get('company_name', internship.company_name),

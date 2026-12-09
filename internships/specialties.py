@@ -1,5 +1,3 @@
-"""Справочник специальностей КМПО РАНХиГС и классификатор-фильтр стажировок."""
-
 from __future__ import annotations
 
 import re
@@ -12,23 +10,23 @@ DEPARTMENT_CHOICES = [
 ]
 
 SPECIALTIES = [
-    # Информационные технологии
+
     ('09.02.06', '09.02.06 · Сетевое и системное администрирование', 'it'),
     ('09.02.07', '09.02.07 · Информационные системы и программирование', 'it'),
     ('09.02.11', '09.02.11 · Разработка и управление программным обеспечением', 'it'),
     ('09.02.12', '09.02.12 · Техническая эксплуатация и сопровождение информационных систем', 'it'),
     ('09.02.13', '09.02.13 · Интеграция решений с применением технологий искусственного интеллекта', 'it'),
-    # Экономика, финансы и логистика
+
     ('38.02.01', '38.02.01 · Экономика и бухгалтерский учет', 'economics'),
     ('38.02.02', '38.02.02 · Страховое дело', 'economics'),
     ('38.02.03', '38.02.03 · Операционная деятельность в логистике', 'economics'),
     ('38.02.06', '38.02.06 · Финансы', 'economics'),
     ('38.02.07', '38.02.07 · Банковское дело', 'economics'),
-    # Право и документоведение
+
     ('40.02.04', '40.02.04 · Юриспруденция', 'law_docs'),
     ('46.02.01', '46.02.01 · Документационное обеспечение управления и архивоведение', 'law_docs'),
     ('46.02.02', '46.02.02 · Цифровая трансформация документированных сфер', 'law_docs'),
-    # Сервис, туризм и землеустройство
+
     ('43.02.16', '43.02.16 · Туризм и гостеприимство', 'service_land'),
     ('21.02.19', '21.02.19 · Землеустройство и земельно-имущественные отношения', 'service_land'),
 ]
@@ -48,12 +46,10 @@ SPECIALTY_GROUPS = [
 
 
 def get_department_for_specialty(code: str) -> str:
-    """Возвращает код отделения КМПО для кода специальности."""
     return SPECIALTY_TO_DEPARTMENT.get(code, '')
 
 
 def get_specialty_label(code: str) -> str:
-    """Возвращает человекочитаемое название специальности КМПО."""
     return SPECIALTY_LABELS.get(code, code)
 
 
@@ -90,7 +86,7 @@ _SENIOR_MARKERS = (
 )
 
 _BLACKLIST_MARKERS = (
-    # Медицина
+
     'врач',
     'медицин',
     'фармацевт',
@@ -103,7 +99,7 @@ _BLACKLIST_MARKERS = (
     'терапевт',
     'педиатр',
     'хирург',
-    # Недвижимость / массовые продажи / сервис-оффлайн
+
     'риелтор',
     'риэлтор',
     'агент по недвижимости',
@@ -128,7 +124,7 @@ _BLACKLIST_MARKERS = (
     'промоутер',
     'колл-центр',
     'оператор call-центра',
-    # Рабочие / строительные профессии
+
     'слесарь',
     'сварщик',
     'токарь',
@@ -148,7 +144,7 @@ _BLACKLIST_MARKERS = (
     'упаковщик',
     'арматурщик',
     'рабочий персонал',
-    # Педагогика / творчество / HR / SMM
+
     'учитель',
     'преподаватель',
     'воспитатель',
@@ -164,7 +160,7 @@ _BLACKLIST_MARKERS = (
     'pr-менеджер',
 )
 
-# Корни/фразы для взвешенного скоринга по 15 специальностям КМПО
+
 _SPECIALTY_KEYWORDS: dict[str, tuple[str, ...]] = {
     '09.02.06': (
         'системный администратор',
@@ -399,7 +395,7 @@ _SPECIALTY_KEYWORDS: dict[str, tuple[str, ...]] = {
     ),
 }
 
-# Короткие/латинские токены, требующие проверки границ слова
+
 _WORD_BOUNDARY_KEYWORDS = {
     'qa',
     'ai',
@@ -501,7 +497,6 @@ def classify_internship(
     education: str = '',
     is_internship_source: bool = False,
 ) -> tuple[str, str] | None:
-    """Определяет (specialty_code, department_code) для вакансии или None, если она не подходит КМПО."""
     title_norm = (title or '').strip().lower()
     if not title_norm:
         return None
@@ -511,7 +506,7 @@ def classify_internship(
     edu_norm = (education or '').lower()
     skills_norm = ' '.join(skills or ()).lower()
 
-    # Фильтр 1: проверка стажёрского/начального уровня (с границами для латинских маркеров)
+
     if any(_contains_keyword(title_norm, marker) for marker in _SENIOR_MARKERS):
         return None
     if not is_internship_source:
@@ -519,7 +514,7 @@ def classify_internship(
         if not any(_contains_keyword(combined_level_text, marker) for marker in _INTERN_MARKERS):
             return None
 
-    # Фильтр 2: отсеивание вакансий с требованием высшего образования / только для вузов
+
     full_text = f'{title_norm} {desc_norm} {cat_norm}'
     has_college_mention = any(_contains_keyword(full_text, kw) for kw in _COLLEGE_SIGNALS) or any(
         _contains_keyword(edu_norm, kw) for kw in _COLLEGE_SIGNALS
@@ -529,20 +524,20 @@ def classify_internship(
     if any(marker in full_text for marker in _UNIVERSITY_ONLY_TEXT_MARKERS) and not has_college_mention:
         return None
 
-    # Фильтр 3: отсеивание заведомо непрофильных профессий
+
     if any(_contains_keyword(title_norm, bad) for bad in _BLACKLIST_MARKERS) or any(
         _contains_keyword(cat_norm, bad) for bad in _BLACKLIST_MARKERS
     ):
         return None
 
-    # Дополнительная защита для "недвижимость": допускается только при явном кадастровом/земельном профиле
+
     if 'недвижимост' in title_norm and not any(
         kw in f'{title_norm} {desc_norm}'
         for kw in ('кадастр', 'землеустройств', 'земельно-имуществен', 'бти', 'росреестр')
     ):
         return None
 
-    # Фильтр 3: взвешенный скоринг по 15 специальностям КМПО
+
     best_code = ''
     best_score = 0
     for code, _, _ in SPECIALTIES:
@@ -552,8 +547,7 @@ def classify_internship(
         cat_hits = _count_keyword_hits(cat_norm, keywords)
         desc_hits = _count_keyword_hits(desc_norm, keywords)
 
-        # Требуем минимум одно прямое совпадение в заголовке, навыках или категории,
-        # чтобы случайное слово в длинном описании не пропускало нерелевантную вакансию
+
         if title_hits == 0 and skills_hits == 0 and cat_hits == 0:
             continue
 

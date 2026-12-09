@@ -3,7 +3,6 @@ from django.http import HttpResponse
 
 
 class SimpleCorsMiddleware:
-    """Добавляет CORS-заголовки для SPA-фронтенда на GitHub Pages и локальной разработки."""
 
     def __init__(self, get_response):
         self.get_response = get_response

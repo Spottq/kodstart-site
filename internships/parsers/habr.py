@@ -1,5 +1,3 @@
-"""Парсер стажировок с Хабр Карьеры (career.habr.com)."""
-
 from __future__ import annotations
 
 from .base import (

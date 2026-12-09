@@ -613,8 +613,7 @@ html:has(.city-dialog[open]) {
     margin-top: .25rem;
 }
 
-/* Общий сброс для контролов, которые бывают и <a> (Django), и <button> (SPA):
-   браузерные стили <button> не должны проступать. */
+
 .filter-reset,
 .dept-chip,
 .sort-link,
@@ -1031,7 +1030,6 @@ html:has(.city-dialog[open]) {
 }
 
 
-/* --- Расширенный каталог (теги, сортировка, избранное, пагинация) --- */
 .filter-checkbox {
     display: flex;
     align-items: center;
@@ -1184,7 +1182,6 @@ html:has(.city-dialog[open]) {
 }
 
 
-/* === Агрегатор КМПО: чипы отделений, бейджи источников и кнопка внешнего отклика === */
 .department-chips {
     display: flex;
     flex-wrap: wrap;
@@ -1244,8 +1241,7 @@ html:has(.city-dialog[open]) {
     font-size: 1.05rem;
 }
 
-/* === Компактная шапка на узких экранах: бренд переносится в 2 строки,
-   иконки чуть меньше — без наложений и горизонтального скролла === */
+
 .navbar .brand,
 .workspace-header .brand {
     min-width: 0;
@@ -1285,7 +1281,6 @@ html:has(.city-dialog[open]) {
 }
 
 
-/* === Кастомные выпадающие фильтры и выбор городов в стиле сайта === */
 .select-field.is-enhanced {
     position: relative;
 }
@@ -1550,7 +1545,7 @@ html:has(.city-dialog[open]) {
     cursor: default;
 }
 
-/* === Адаптация каталога и фильтров для мобильных экранов === */
+
 @media (width < 600px) {
     .main-container {
         gap: 1rem;

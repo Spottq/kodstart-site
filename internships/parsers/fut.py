@@ -1,5 +1,3 @@
-"""Парсер стажировок с FutureToday (fut.ru)."""
-
 from __future__ import annotations
 
 import json

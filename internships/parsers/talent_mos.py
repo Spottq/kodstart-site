@@ -1,5 +1,3 @@
-"""Парсер стажировок Правительства Москвы (talent.mos.ru/internships/)."""
-
 from __future__ import annotations
 
 import re

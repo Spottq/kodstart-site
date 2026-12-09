@@ -167,7 +167,7 @@ class ParserRunnerTests(TestCase):
             self.assertEqual(runs[0].filtered_out_count, 1)
             self.assertEqual(ParseRun.objects.count(), 1)
 
-            # Повторный запуск не создаёт дублей и не трогает ручную стажировку колледжа
+
             runs2 = run_parsers()
             self.assertEqual(runs2[0].saved_count, 0)
             self.assertEqual(runs2[0].updated_count, 1)
@@ -228,7 +228,7 @@ class ParserRunnerTests(TestCase):
             )
         )
 
-        # Вакансия с требованием высшего образования должна отсеиваться
+
         uni_payload = {**base_payload, 'education': {'title': 'Высшее'}}
         parsed_uni = parser._parse_item(uni_payload)
         self.assertIsNone(
@@ -374,7 +374,6 @@ class CatalogAndCollegeTests(TestCase):
         self.client.force_login(student)
         self.assertRedirects(self.client.get(reverse('create_internship')), reverse('home'))
         self.assertEqual(InternshipForm().fields['minimum_course'].choices[1:], [(1, '1-й курс'), (2, '2-й курс'), (3, '3-й курс'), (4, '4-й курс')])
-
 
 
 @override_settings(STORAGES={
