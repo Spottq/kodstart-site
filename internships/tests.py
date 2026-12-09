@@ -14,6 +14,7 @@ from .models import Internship, ParseRun, PracticeReview
 from .parsers.base import ParsedInternship
 from .parsers.fut import FutureTodayParser
 from .parsers.runner import run_parsers
+from .parsers.superjob import SuperJobParser
 from .specialties import SPECIALTIES, classify_internship
 
 
@@ -188,6 +189,57 @@ class ParserRunnerTests(TestCase):
         self.assertIsNotNone(parsed)
         self.assertEqual(parsed.source_url, 'https://fut.ru/internship/b1/intern-b1')
         self.assertEqual(parsed.company_name, 'Б1')
+
+    def test_superjob_parser_maps_fields_and_education(self):
+        parser = SuperJobParser()
+        base_payload = {
+            'id': 47211130,
+            'profession': 'Стажёр программист Python',
+            'firm_name': 'ТехКо',
+            'town': {'title': 'Москва'},
+            'payment_from': 50000,
+            'payment_to': 70000,
+            'currency': 'rub',
+            'link': 'https://www.superjob.ru/vakansii/stazher-python-47211130.html',
+            'education': {'title': 'Не имеет значения'},
+            'place_of_work': {'title': 'На территории работодателя'},
+            'type_of_work': {'title': 'Полный рабочий день'},
+            'candidat': 'Знание Python',
+            'work': 'Разработка веб-сервисов',
+            'professionalSkills': [{'title': 'Python'}, {'title': 'SQL'}],
+            'catalogues': [{'title': 'IT', 'positions': [{'title': 'Программирование'}]}],
+            'date_published': 1796805180,
+        }
+        parsed = parser._parse_item(base_payload)
+        self.assertIsNotNone(parsed)
+        self.assertEqual(parsed.company_name, 'ТехКо')
+        self.assertEqual(parsed.work_format, 'office')
+        self.assertEqual(parsed.schedule, 'full_time')
+        self.assertEqual(parsed.education, 'Не имеет значения')
+        self.assertIsNotNone(
+            classify_internship(
+                parsed.title,
+                f'{parsed.requirements}\n{parsed.conditions}',
+                skills=parsed.skills,
+                category=parsed.raw_category,
+                education=parsed.education,
+                is_internship_source=parsed.is_internship_source,
+            )
+        )
+
+        # Вакансия с требованием высшего образования должна отсеиваться
+        uni_payload = {**base_payload, 'education': {'title': 'Высшее'}}
+        parsed_uni = parser._parse_item(uni_payload)
+        self.assertIsNone(
+            classify_internship(
+                parsed_uni.title,
+                f'{parsed_uni.requirements}\n{parsed_uni.conditions}',
+                skills=parsed_uni.skills,
+                category=parsed_uni.raw_category,
+                education=parsed_uni.education,
+                is_internship_source=parsed_uni.is_internship_source,
+            )
+        )
 
 
 @override_settings(STORAGES={

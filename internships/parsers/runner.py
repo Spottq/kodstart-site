@@ -16,6 +16,7 @@ from .fut import FutureTodayParser
 from .habr import HabrCareerParser
 from .hh import HHParser
 from .stadika import StadikaParser
+from .superjob import SuperJobParser
 from .talent_mos import TalentMosParser
 from .trudvsem import TrudvsemParser
 
@@ -27,6 +28,7 @@ PARSER_CLASSES: tuple[type[BaseParser], ...] = (
     ChangellengeParser,
     StadikaParser,
     TalentMosParser,
+    SuperJobParser,
 )
 
 SOURCE_NAMES = {src['key']: src['name'] for src in KNOWN_SOURCES}

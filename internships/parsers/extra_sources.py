@@ -68,10 +68,10 @@ KNOWN_SOURCES = [
     },
     {
         'key': 'superjob',
-        'name': 'SuperJob Студентам',
+        'name': 'SuperJob',
         'url': 'https://students.superjob.ru/stazhirovki/',
-        'enabled': False,
-        'note': 'Закрыто антибот-защитой',
+        'enabled': True,
+        'note': 'Официальный REST API SuperJob',
     },
     {
         'key': 'finder',
