@@ -9,6 +9,7 @@ from .base import (
     normalize_city,
     normalize_schedule,
     normalize_work_format,
+    parse_salary_text,
 )
 
 
@@ -50,7 +51,13 @@ class TrudvsemParser(BaseParser):
 
         salary_min = raw.get('salary_min')
         salary_max = raw.get('salary_max')
+        salary_from = int(salary_min) if isinstance(salary_min, (int, float)) and salary_min > 0 else None
+        salary_to = int(salary_max) if isinstance(salary_max, (int, float)) and salary_max > 0 else None
         salary_text = clean_text(raw.get('salary'))
+        if salary_from is None and salary_to is None and salary_text:
+            salary_from, salary_to, salary_text = parse_salary_text(salary_text)
+        elif salary_from or salary_to:
+            salary_text = ''
         duty = clean_text(raw.get('duty'))
         req_obj = raw.get('requirement') if isinstance(raw.get('requirement'), dict) else {}
         req_edu = clean_text(req_obj.get('education'))
@@ -70,8 +77,8 @@ class TrudvsemParser(BaseParser):
             city=city,
             work_format=normalize_work_format(raw.get('workPlaceType')),
             schedule=normalize_schedule(raw.get('schedule')),
-            salary=int(salary_min) if isinstance(salary_min, (int, float)) and salary_min > 0 else None,
-            salary_to=int(salary_max) if isinstance(salary_max, (int, float)) and salary_max > 0 else None,
+            salary=salary_from,
+            salary_to=salary_to,
             salary_text=salary_text,
             requirements=requirements,
             conditions=duty,

@@ -501,3 +501,120 @@ class ApiTests(TestCase):
         )
         self.assertEqual(created.status_code, 201)
         self.assertEqual(created.json()['item']['origin'], 'college')
+
+
+class ParserSanitizationTests(TestCase):
+    def test_parse_salary_text_and_sanitize_title(self):
+        from .parsers.base import parse_salary_text, sanitize_title_and_salary
+
+        self.assertEqual(parse_salary_text('88 000 ₽'), (88000, 88000, ''))
+        self.assertEqual(parse_salary_text('от 45 000 руб.'), (45000, None, ''))
+        self.assertEqual(parse_salary_text('до 60 000 ₽'), (None, 60000, ''))
+        self.assertEqual(parse_salary_text('30 000 – 50 000 ₽'), (30000, 50000, ''))
+        self.assertEqual(parse_salary_text('1 500 $'), (None, None, '1 500 $'))
+        self.assertEqual(parse_salary_text('450 ₽ / час'), (None, None, '450 ₽ / час'))
+
+        title, sal_from, sal_to, sal_txt = sanitize_title_and_salary(
+            'Специалист по цифровым технологиям аудита \n \n 88 000 ₽',
+            None,
+            None,
+        )
+        self.assertEqual(title, 'Специалист по цифровым технологиям аудита')
+        self.assertEqual(sal_from, 88000)
+        self.assertEqual(sal_to, 88000)
+        self.assertEqual(sal_txt, '')
+
+        exact = Internship(title='Тест', company_name='Сбер', specialty='38.02.01', salary=88000, salary_to=88000)
+        self.assertEqual(exact.salary_display, '88\u00a0000 ₽')
+
+    def test_changellenge_extracts_clean_title_salary_and_conditions(self):
+        from unittest.mock import MagicMock
+        from .parsers.changellenge import ChangellengeParser
+
+        sample_html = """
+        <div class="new-vacancies-card">
+            <a class="new-vacancies-card__link" href="/vacancy/digital-audit-specialist-sber-nizhny-novgorod/">
+                <h4 class="new-vacancies-card__title">Специалист по цифровым технологиям аудита</h4>
+                <div class="new-vacancies-card__salary">88 000 ₽</div>
+            </a>
+            <div class="new-vacancies-card__tags">
+                <a href="/vacancy/filter/city-is-nizhny-novgorod/">Нижний Новгород</a>
+                <a href="/vacancy/filter/schedule-is-full/">Полный день</a>
+                <a href="/vacancy/filter/format-is-office/">Офис</a>
+            </div>
+        </div>
+        """
+        parser = ChangellengeParser()
+        resp = MagicMock()
+        resp.text = sample_html
+        parser.get = MagicMock(return_value=resp)
+
+        items = parser.fetch()
+        self.assertEqual(len(items), 1)
+        item = items[0]
+        self.assertEqual(item.title, 'Специалист по цифровым технологиям аудита')
+        self.assertEqual(item.company_name, 'Сбер')
+        self.assertEqual(item.city, 'Нижний Новгород')
+        self.assertEqual(item.salary, 88000)
+        self.assertEqual(item.salary_to, 88000)
+        self.assertEqual(item.work_format, 'office')
+        self.assertEqual(item.schedule, 'full_time')
+        self.assertEqual(item.conditions, 'Нижний Новгород · Полный день · Офис')
+
+    def test_hh_unescapes_initial_state_and_extracts_compensation_formats(self):
+        import html
+        import json
+        from .parsers.hh import HHParser
+
+        state = {
+            'vacancySearchResult': {
+                'vacancies': [
+                    {
+                        'vacancyId': 123456,
+                        'name': 'Стажёр-разработчик Unreal Engine 5 / C++',
+                        'links': {'desktop': 'https://hh.ru/vacancy/123456?from=search'},
+                        'company': {'name': 'ООО Рога', 'visibleName': 'Рога Tech'},
+                        'area': {'name': 'Москва'},
+                        'compensation': {'from': 60000, 'to': 80000, 'currencyCode': 'RUR', 'mode': 'MONTH'},
+                        'workFormats': [{'workFormatsElement': ['REMOTE', 'HYBRID']}],
+                        'workScheduleByDays': [{'workScheduleByDaysElement': ['FLEXIBLE']}],
+                        'publicationTime': {'$': '2026-12-09T12:00:00+03:00'},
+                        'snippet': {'requirement': 'C++', 'responsibility': 'Разработка'},
+                    }
+                ]
+            }
+        }
+        escaped = html.escape(json.dumps(state), quote=True)
+        html_doc = f'<template id="HH-Lux-InitialState">{escaped}</template>'
+        items = HHParser()._extract_from_html(html_doc)
+        self.assertEqual(len(items), 1)
+        it = items[0]
+        self.assertEqual(it.company_name, 'Рога Tech')
+        self.assertEqual(it.salary, 60000)
+        self.assertEqual(it.salary_to, 80000)
+        self.assertEqual(it.work_format, 'hybrid')
+        self.assertEqual(it.schedule, 'flexible')
+        self.assertIsNotNone(it.published_at)
+
+    def test_habr_extracts_city_from_locations_list(self):
+        from .parsers.habr import HabrCareerParser
+
+        raw = {
+            'id': 999,
+            'href': '/vacancies/999',
+            'title': 'Стажер Backend',
+            'company': {'title': 'Техно'},
+            'location': None,
+            'locations': [{'title': 'Санкт-Петербург'}, {'title': 'Москва'}],
+            'remoteWork': False,
+            'salary': {'from': 52000, 'to': None, 'currency': 'rur', 'formatted': 'от 52 000 ₽'},
+            'employment': 'full_time',
+            'skills': [],
+            'divisions': [],
+            'salaryQualification': {'title': 'Intern'},
+        }
+        it = HabrCareerParser()._parse_item(raw)
+        self.assertEqual(it.city, 'Москва')
+        self.assertEqual(it.salary, 52000)
+        self.assertEqual(it.salary_text, '')
+        self.assertEqual(it.work_format, 'office')

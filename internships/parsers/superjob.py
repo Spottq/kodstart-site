@@ -58,7 +58,7 @@ class SuperJobParser(BaseParser):
         currency = (raw.get('currency') or '').lower()
         salary = raw.get('payment_from')
         salary_to = raw.get('payment_to')
-        if currency and currency not in ('rub', 'rur', '₽'):
+        if raw.get('agreement') or (currency and currency not in ('rub', 'rur', '₽')):
             salary = None
             salary_to = None
 

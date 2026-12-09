@@ -218,6 +218,8 @@ class Internship(models.Model):
     def salary_display(self):
         if self.salary and self.salary_to and self.salary_to > self.salary:
             return f'{self.salary:,} – {self.salary_to:,} ₽'.replace(',', '\u00a0')
+        if self.salary and self.salary_to and self.salary_to == self.salary:
+            return f'{self.salary:,} ₽'.replace(',', '\u00a0')
         if self.salary and self.salary > 0:
             return f'от {self.salary:,} ₽'.replace(',', '\u00a0')
         if self.salary_to and self.salary_to > 0:

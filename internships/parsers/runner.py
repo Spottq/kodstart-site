@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from django.db import transaction
 from django.utils import timezone
 
@@ -9,7 +11,7 @@ from internships.models import Internship, ParseRun
 from internships.specialties import classify_internship
 from users.models import sync_skills
 
-from .base import BaseParser, ParsedInternship
+from .base import BaseParser, ParsedInternship, clean_text, sanitize_title_and_salary
 from .changellenge import ChangellengeParser
 from .extra_sources import KNOWN_SOURCES
 from .fut import FutureTodayParser
@@ -81,6 +83,10 @@ def run_parsers(
             run.fetched_count = len(raw_items)
 
             for item in raw_items:
+                item.title, item.salary, item.salary_to, item.salary_text = sanitize_title_and_salary(
+                    item.title, item.salary, item.salary_to, item.salary_text
+                )
+                item.company_name = re.sub(r'\s+', ' ', clean_text(item.company_name)).strip()
                 classified = classify_internship(
                     title=item.title,
                     description=f'{item.requirements}\n{item.conditions}',

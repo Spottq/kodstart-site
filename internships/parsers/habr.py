@@ -46,18 +46,33 @@ class HabrCareerParser(BaseParser):
         company_name = clean_text(company_obj.get('title')) or 'Компания на Хабр Карьере'
 
         location_obj = raw.get('location') or {}
-        city = normalize_city(location_obj.get('title'))
+        city_candidates: list[str] = []
+        for loc in (raw.get('locations') or []):
+            if isinstance(loc, dict) and loc.get('title'):
+                norm = normalize_city(loc.get('title'))
+                if norm:
+                    city_candidates.append(norm)
+        if 'Москва' in city_candidates:
+            city = 'Москва'
+        elif city_candidates:
+            city = city_candidates[0]
+        else:
+            city = normalize_city(location_obj.get('title'))
         is_remote = bool(raw.get('remoteWork'))
         work_format = normalize_work_format('', is_remote=is_remote) or ('office' if city else '')
 
         salary_obj = raw.get('salary') or {}
-        salary_from = salary_obj.get('from')
-        salary_to = salary_obj.get('to')
+        raw_from = salary_obj.get('from')
+        raw_to = salary_obj.get('to')
         currency = (salary_obj.get('currency') or '').lower()
         if currency and currency not in ('rur', 'rub', '₽'):
             salary_from = None
             salary_to = None
-        salary_text = clean_text(salary_obj.get('formatted'))
+            salary_text = clean_text(salary_obj.get('formatted'))
+        else:
+            salary_from = int(raw_from) if isinstance(raw_from, (int, float)) and raw_from > 0 else None
+            salary_to = int(raw_to) if isinstance(raw_to, (int, float)) and raw_to > 0 else None
+            salary_text = '' if (salary_from or salary_to) else clean_text(salary_obj.get('formatted'))
 
         divisions = [clean_text(d.get('title')) for d in (raw.get('divisions') or []) if d.get('title')]
         skills = [clean_text(s.get('title')) for s in (raw.get('skills') or []) if s.get('title')]
@@ -84,8 +99,8 @@ class HabrCareerParser(BaseParser):
             city=city,
             work_format=work_format,
             schedule=normalize_schedule(raw.get('employment')),
-            salary=int(salary_from) if isinstance(salary_from, (int, float)) else None,
-            salary_to=int(salary_to) if isinstance(salary_to, (int, float)) else None,
+            salary=salary_from,
+            salary_to=salary_to,
             salary_text=salary_text,
             requirements='',
             conditions='\n'.join(conditions_parts),

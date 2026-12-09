@@ -13,6 +13,8 @@ from .base import (
     normalize_city,
     normalize_schedule,
     normalize_work_format,
+    parse_salary_text,
+    sanitize_title_and_salary,
 )
 
 
@@ -49,7 +51,14 @@ class ChangellengeParser(BaseParser):
             if not card_text:
                 continue
 
-            title = clean_text(link.text_content())
+            title_els = link.xpath('.//*[contains(@class, "title")] | .//h4 | .//h3')
+            raw_title = clean_text(title_els[0].text_content()) if title_els else clean_text(link.text_content())
+            salary_els = card.xpath('.//*[contains(@class, "salary")]')
+            salary_raw = clean_text(salary_els[0].text_content()) if salary_els else ''
+            salary_from, salary_to, salary_text = parse_salary_text(salary_raw)
+            title, salary_from, salary_to, salary_text = sanitize_title_and_salary(
+                raw_title, salary_from, salary_to, salary_text
+            )
             if not title or title.lower() in ('просмотрено', 'все вакансии', 'подробнее'):
                 continue
 
@@ -59,6 +68,17 @@ class ChangellengeParser(BaseParser):
                 if city:
                     break
 
+            meta_tags: list[str] = []
+            seen_tags: set[str] = set()
+            for tag_el in card.xpath('.//a[contains(@href, "/filter/")]'):
+                tag_text = re.sub(r'\s+', ' ', clean_text(tag_el.text_content())).strip()
+                tag_low = tag_text.lower()
+                if not tag_text or tag_low in ('просмотрено', 'вакансия') or tag_low in seen_tags:
+                    continue
+                seen_tags.add(tag_low)
+                meta_tags.append(tag_text)
+
+            conditions = ' · '.join(meta_tags) if meta_tags else ''
             company_name = _extract_company_from_slug(slug) or 'Партнёр Changellenge'
             is_intern = 'стажировк' in card_text.lower() or 'стажер' in title.lower() or 'intern' in title.lower() or 'нет опыта' in card_text.lower()
 
@@ -72,7 +92,10 @@ class ChangellengeParser(BaseParser):
                 city=city,
                 work_format=normalize_work_format(card_text),
                 schedule=normalize_schedule(card_text),
-                conditions=card_text[:500],
+                salary=salary_from,
+                salary_to=salary_to,
+                salary_text=salary_text,
+                conditions=conditions[:500],
                 is_internship_source=is_intern,
             )
         return list(items_by_id.values())
@@ -95,6 +118,17 @@ def _extract_company_from_slug(slug: str) -> str:
         'b1': 'Б1',
         'kept': 'Кэпт',
         'x5': 'X5 Group',
+        'avito': 'Авито',
+        'vk': 'VK',
+        'sibur': 'СИБУР',
+        'kaspersky': 'Лаборатория Касперского',
+        'rostelecom': 'Ростелеком',
+        'megafon': 'МегаФон',
+        'domrf': 'ДОМ.РФ',
+        'tinkoff': 'Т-Банк',
+        'rshb': 'Россельхозбанк',
+        'severstal': 'Северсталь',
+        'rosatom': 'Росатом',
     }
     parts = re.split(r'[-_]+', slug.lower())
     for part in parts:

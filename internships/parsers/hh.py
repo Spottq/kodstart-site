@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import json
 import re
 from urllib.parse import urlencode
@@ -16,6 +17,8 @@ from .base import (
     normalize_city,
     normalize_schedule,
     normalize_work_format,
+    parse_iso_datetime,
+    parse_salary_text,
 )
 
 
@@ -65,7 +68,7 @@ class HHParser(BaseParser):
         )
         if match:
             try:
-                state = json.loads(match.group(1))
+                state = json.loads(html.unescape(match.group(1)))
                 vacancies = (
                     state.get('vacancySearchResult', {}).get('vacancies')
                     or state.get('vacancies')
@@ -146,27 +149,87 @@ class HHParser(BaseParser):
         raw_url = links.get('desktop') or f'https://hh.ru/vacancy/{vac_id}'
         source_url = raw_url.split('?')[0]
 
-        company_name = clean_text((v.get('company') or {}).get('name')) or 'Работодатель hh.ru'
+        company_obj = v.get('company') or {}
+        company_name = clean_text(company_obj.get('visibleName') or company_obj.get('name')) or 'Работодатель hh.ru'
         city = normalize_city((v.get('area') or {}).get('name')) or 'Москва'
 
         comp = v.get('compensation') or {}
-        currency = (comp.get('currencyCode') or '').upper()
-        salary_from = comp.get('from') if currency in ('', 'RUR', 'RUB') else None
-        salary_to = comp.get('to') if currency in ('', 'RUR', 'RUB') else None
+        salary_from = None
+        salary_to = None
+        salary_text = ''
+        if isinstance(comp, dict) and 'noCompensation' not in comp:
+            currency = (comp.get('currencyCode') or '').upper()
+            mode = (comp.get('mode') or '').upper()
+            raw_from = comp.get('from')
+            raw_to = comp.get('to')
+            if currency in ('', 'RUR', 'RUB') and mode in ('', 'MONTH'):
+                salary_from = int(raw_from) if isinstance(raw_from, (int, float)) and raw_from > 0 else None
+                salary_to = int(raw_to) if isinstance(raw_to, (int, float)) and raw_to > 0 else None
+            elif raw_from or raw_to:
+                unit = {'HOUR': ' / час', 'SHIFT': ' / смену', 'FLY_IN_FLY_OUT': ' / вахта'}.get(mode, '')
+                cur_sym = '₽' if currency in ('', 'RUR', 'RUB') else currency
+                if raw_from and raw_to and raw_to > raw_from:
+                    salary_text = f'{int(raw_from):,} – {int(raw_to):,} {cur_sym}{unit}'.replace(',', '\u00a0')
+                elif raw_from:
+                    salary_text = f'от {int(raw_from):,} {cur_sym}{unit}'.replace(',', '\u00a0')
+                elif raw_to:
+                    salary_text = f'до {int(raw_to):,} {cur_sym}{unit}'.replace(',', '\u00a0')
 
-        work_formats = ' '.join(
-            item.get('name', '') if isinstance(item, dict) else str(item)
-            for item in (v.get('workFormat') or [])
-        )
-        schedules = ' '.join(
-            item.get('name', '') if isinstance(item, dict) else str(item)
-            for item in (v.get('workScheduleByDays') or [])
-        )
+        wf_tokens: list[str] = []
+        for entry in (v.get('workFormats') or v.get('workFormat') or []):
+            if isinstance(entry, dict):
+                if isinstance(entry.get('workFormatsElement'), list):
+                    wf_tokens.extend(str(x) for x in entry['workFormatsElement'])
+                elif entry.get('name'):
+                    wf_tokens.append(str(entry['name']))
+            else:
+                wf_tokens.append(str(entry))
+        if v.get('@workSchedule'):
+            wf_tokens.append(str(v['@workSchedule']))
+        wf_str = ' '.join(wf_tokens).upper()
+        if 'HYBRID' in wf_str or 'ГИБРИД' in wf_str:
+            work_format = 'hybrid'
+        elif 'REMOTE' in wf_str or 'УДАЛ' in wf_str:
+            work_format = 'remote'
+        elif 'ON_SITE' in wf_str or 'FIELD_WORK' in wf_str or 'ОФИС' in wf_str:
+            work_format = 'office'
+        else:
+            work_format = ''
+
+        sched_tokens: list[str] = []
+        for entry in (v.get('workScheduleByDays') or []):
+            if isinstance(entry, dict):
+                if isinstance(entry.get('workScheduleByDaysElement'), list):
+                    sched_tokens.extend(str(x) for x in entry['workScheduleByDaysElement'])
+                elif entry.get('name'):
+                    sched_tokens.append(str(entry['name']))
+            else:
+                sched_tokens.append(str(entry))
+        if v.get('@workSchedule'):
+            sched_tokens.append(str(v['@workSchedule']))
+        if v.get('employmentForm'):
+            sched_tokens.append(str(v['employmentForm']))
+        emp = v.get('employment')
+        if isinstance(emp, dict) and emp.get('@type'):
+            sched_tokens.append(str(emp['@type']))
+        sched_str = ' '.join(sched_tokens).upper()
+        if 'FLEXIBLE' in sched_str or 'ГИБК' in sched_str:
+            schedule = 'flexible'
+        elif 'PART' in sched_str or 'НЕПОЛН' in sched_str:
+            schedule = 'part_time'
+        elif 'FIVE_ON_TWO_OFF' in sched_str or 'FULL' in sched_str or 'FULLDAY' in sched_str:
+            schedule = 'full_time'
+        else:
+            schedule = ''
+
         snippet = v.get('snippet') or {}
         requirements = clean_text(snippet.get('requirement'))
         conditions = clean_text(snippet.get('responsibility'))
         edu_obj = v.get('educationLevel')
         education = clean_text(edu_obj.get('name') if isinstance(edu_obj, dict) else edu_obj)
+        pub_raw = v.get('publicationTime')
+        pub_str = pub_raw.get('$') if isinstance(pub_raw, dict) else pub_raw
+        published_at = parse_iso_datetime(pub_str)
 
         return ParsedInternship(
             external_id=vac_id,
@@ -176,24 +239,18 @@ class HHParser(BaseParser):
             title=title,
             company_name=company_name,
             city=city,
-            work_format=normalize_work_format(work_formats),
-            schedule=normalize_schedule(schedules),
-            salary=int(salary_from) if isinstance(salary_from, (int, float)) else None,
-            salary_to=int(salary_to) if isinstance(salary_to, (int, float)) else None,
+            work_format=work_format,
+            schedule=schedule,
+            salary=salary_from,
+            salary_to=salary_to,
+            salary_text=salary_text,
             requirements=requirements,
             conditions=conditions,
             education=education,
+            published_at=published_at,
         )
 
 
 def _parse_salary_range(text: str) -> tuple[int | None, int | None]:
-    if not text or ('₽' not in text and 'руб' not in text.lower()):
-        return None, None
-    nums = [int(n.replace(' ', '').replace('\u00a0', '')) for n in re.findall(r'\d[\d\s\u00a0]{2,}', text)]
-    if not nums:
-        return None, None
-    if len(nums) >= 2:
-        return nums[0], nums[1]
-    if 'до' in text.lower() and 'от' not in text.lower():
-        return None, nums[0]
-    return nums[0], None
+    salary_from, salary_to, _ = parse_salary_text(text)
+    return salary_from, salary_to

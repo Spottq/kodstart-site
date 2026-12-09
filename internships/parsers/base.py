@@ -131,6 +131,91 @@ def parse_iso_datetime(raw: str | None) -> datetime | None:
         return None
 
 
+_SALARY_INLINE_RE = re.compile(
+    r'(?:[\s,|/—–(-]*)'
+    r'(?:от\s+|до\s+)?'
+    r'\d[\d\s\u00a0\u202f]{2,}'
+    r'(?:\s*(?:[-–—]|до)\s*\d[\d\s\u00a0\u202f]{2,})?'
+    r'\s*(?:₽|руб\.?)'
+    r'(?:\s*(?:/\s*(?:мес\.?|месяц|час|смену)|в\s+(?:месяц|час)|за\s+смену))?'
+    r'\)?',
+    re.IGNORECASE,
+)
+
+
+def parse_salary_text(raw: str | None) -> tuple[int | None, int | None, str]:
+    """Разбирает строку зарплаты в (salary_from, salary_to, salary_text)."""
+    cleaned = clean_text(raw)
+    if not cleaned:
+        return None, None, ''
+
+    lowered = re.sub(r'\s*/\s*', '/', cleaned.lower())
+    foreign_tokens = ('$', '€', 'usd', 'eur', 'kzt', 'byn', '₸')
+    hourly_tokens = ('в час', '/час', 'за смену', '/смену', 'в день', '/день')
+    if any(tok in lowered for tok in foreign_tokens) or any(tok in lowered for tok in hourly_tokens):
+        return None, None, cleaned[:120]
+
+    has_rub = ('₽' in cleaned) or ('руб' in lowered)
+    raw_nums = re.findall(r'\d[\d\s\u00a0\u202f]*', cleaned)
+    nums = []
+    for token in raw_nums:
+        digits = re.sub(r'[\s\u00a0\u202f]+', '', token)
+        if not digits:
+            continue
+        val = int(digits)
+        if val >= 1000:
+            nums.append(val)
+
+    if not nums or (not has_rub and max(nums) < 5000):
+        return None, None, ''
+
+    if len(nums) >= 2:
+        lo, hi = min(nums[0], nums[1]), max(nums[0], nums[1])
+        return lo, hi, ''
+
+    val = nums[0]
+    if 'до' in lowered and 'от' not in lowered:
+        return None, val, ''
+    if 'от' in lowered:
+        return val, None, ''
+    return val, val, ''
+
+
+def sanitize_title_and_salary(
+    title: str,
+    salary: int | None,
+    salary_to: int | None,
+    salary_text: str = '',
+) -> tuple[str, int | None, int | None, str]:
+    """Очищает заголовок от переносов и «утекшей» зарплаты, нормализует суммы."""
+    cleaned_title = re.sub(r'\s+', ' ', clean_text(title)).strip()
+
+    def _extract_from_title(match: re.Match[str]) -> str:
+        nonlocal salary, salary_to, salary_text
+        chunk = match.group(0)
+        if salary is None and salary_to is None:
+            p_from, p_to, p_text = parse_salary_text(chunk)
+            if p_from is not None or p_to is not None:
+                salary, salary_to = p_from, p_to
+            elif p_text and not salary_text:
+                salary_text = p_text
+        return ' '
+
+    cleaned_title = _SALARY_INLINE_RE.sub(_extract_from_title, cleaned_title)
+    cleaned_title = re.sub(r'\s+', ' ', cleaned_title).strip(' \t\n\r-–—|/,')
+
+    if salary is not None and salary < 0:
+        salary = None
+    if salary_to is not None and salary_to <= 0:
+        salary_to = None
+    if salary == 0 and salary_to:
+        salary = None
+    if salary and salary_to and salary_to < salary:
+        salary, salary_to = salary_to, salary
+
+    return cleaned_title, salary, salary_to, clean_text(salary_text)[:120]
+
+
 class BaseParser:
     source_key: str = ''
     source_name: str = ''
