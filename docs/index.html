@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>КМПО Стажировки — агрегатор стажировок и практик для студентов КМПО РАНХиГС</title>
+    <script>
+        (function () {
+            const saved = localStorage.getItem('kmpo-theme');
+            if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.dataset.theme = 'dark';
+            }
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&amp;icon_names=add,bookmark,business_center,calendar_month,check_circle,close,dark_mode,edit,expand_more,inbox,laptop_chromebook,light_mode,location_on,open_in_new,person,public,schedule,school,search,search_off,share,sync,tune,verified,visibility,visibility_off&amp;display=block">
+    <link rel="stylesheet" href="css/home.css?v=20261209-1">
+    <link rel="stylesheet" href="css/workspace.css?v=20261209-1">
+    <style>
+        .spa-toast {
+            position: fixed;
+            right: 1.25rem;
+            bottom: 1.25rem;
+            z-index: 90;
+            max-width: 24rem;
+            padding: .85rem 1.1rem;
+            border: 1px solid var(--line);
+            border-radius: .9rem;
+            background: var(--surface);
+            color: var(--ink);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, .16);
+            font-weight: 600;
+        }
+        .spa-toast.is-error { border-color: var(--danger); color: var(--danger); }
+        .spa-loading { padding: 3rem 1rem; text-align: center; color: var(--muted); }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <header class="page-grid navbar" id="app-header"></header>
+    <div id="app-root">
+        <div class="spa-loading">Загрузка каталога стажировок КМПО…</div>
+    </div>
+    <div class="spa-toast hidden" id="spa-toast" role="status" aria-live="polite"></div>
+    <script src="js/config.js?v=20261209-1"></script>
+    <script src="js/app.js?v=20261209-1" defer></script>
+</body>
+</html>

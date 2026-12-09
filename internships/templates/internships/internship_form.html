@@ -1,11 +1,11 @@
-{% extends 'internships/employer_base.html' %}
+{% extends 'users/workspace_base.html' %}
 {% load static %}
 
 {% block scripts %}
     <script src="{% static 'internships/js/city-picker.js' %}" defer></script>
 {% endblock %}
 
-{% block employer_content %}
+{% block content %}
     <section class="surface-panel editor-panel" aria-labelledby="editor-title">
         <h1 id="editor-title">{% block editor_title %}{% endblock %}</h1>
         <form class="account-form editor-form" id="internship-editor" method="post">
@@ -27,7 +27,7 @@
             {% endfor %}
             <div class="form-actions">
                 <button class="button button-primary" type="submit">{% block editor_submit %}{% endblock %}</button>
-                <a class="button button-outline" href="{% url 'my_internships' %}">Отмена</a>
+                <a class="button button-outline" href="{% url 'college_dashboard' %}">Отмена</a>
             </div>
         </form>
     </section>

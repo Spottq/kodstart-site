@@ -1,78 +1,155 @@
 {% extends 'users/workspace_base.html' %}
 
-{% block title %}Кабинет учебного заведения — КодСтарт{% endblock %}
+{% block title %}Кабинет колледжа — КМПО Стажировки{% endblock %}
 
 {% block content %}
     <section class="workspace-heading" aria-labelledby="college-title">
         <div>
-            <h1 id="college-title">Кабинет колледжа / вуза</h1>
+            <h1 id="college-title">Кабинет колледжа</h1>
             {% if college_profile %}
-                <p>{{ college_profile.college_name }} · {{ college_profile.get_institution_type_display }}</p>
-            {% else %}
-                <p>Профиль учебного заведения пока не заполнен.</p>
+                <p>{{ college_profile.college_name }} · {{ college_profile.position }}</p>
             {% endif %}
+        </div>
+        <div class="workspace-card-actions">
+            <a class="button button-primary" href="{% url 'create_internship' %}">
+                <span class="material-symbols-outlined" aria-hidden="true">add</span>
+                Добавить стажировку
+            </a>
+            <form method="post" action="{% url 'trigger_parse' %}">
+                {% csrf_token %}
+                <button class="button button-outline" type="submit">
+                    <span class="material-symbols-outlined" aria-hidden="true">sync</span>
+                    Запустить автопарсинг
+                </button>
+            </form>
         </div>
     </section>
 
-    <div class="funnel-tabs" aria-label="Статус проверки стажировок">
-        <a class="funnel-tab{% if current_tab == 'pending' %} is-active{% endif %}" href="?tab=pending">
-            На проверке <span class="funnel-count">{{ pending_count }}</span>
+    <div class="funnel-tabs" aria-label="Разделы стажировок">
+        <a class="funnel-tab{% if current_tab == 'college' %} is-active{% endif %}" href="?tab=college">
+            Добавлено колледжем <span class="funnel-count">{{ college_count }}</span>
         </a>
-        <a class="funnel-tab{% if current_tab == 'approved' %} is-active{% endif %}" href="?tab=approved">
-            Подтверждённые <span class="funnel-count">{{ approved_count }}</span>
+        <a class="funnel-tab{% if current_tab == 'parsed' %} is-active{% endif %}" href="?tab=parsed">
+            Автопарсинг <span class="funnel-count">{{ parsed_count }}</span>
         </a>
-        <a class="funnel-tab{% if current_tab == 'rejected' %} is-active{% endif %}" href="?tab=rejected">
-            Отклонённые <span class="funnel-count">{{ rejected_count }}</span>
+        <a class="funnel-tab{% if current_tab == 'practice_approved' %} is-active{% endif %}" href="?tab=practice_approved">
+            Для практики <span class="funnel-count">{{ practice_approved_count }}</span>
+        </a>
+        <a class="funnel-tab{% if current_tab == 'unpublished' %} is-active{% endif %}" href="?tab=unpublished">
+            Скрытые <span class="funnel-count">{{ unpublished_count }}</span>
         </a>
     </div>
 
-    <section class="workspace-list" aria-labelledby="pending-practice-title">
-        <h2 id="pending-practice-title">
-            {% if current_tab == 'approved' %}Подтверждённые для практики
-            {% elif current_tab == 'rejected' %}Отклонённые стажировки
-            {% else %}Стажировки на проверку практики{% endif %}
+    <section class="workspace-list" aria-labelledby="college-list-title">
+        <h2 id="college-list-title">
+            {% if current_tab == 'parsed' %}Спарсенные стажировки (отфильтрованы по специальностям КМПО)
+            {% elif current_tab == 'practice_approved' %}Подтверждённые для производственной практики
+            {% elif current_tab == 'unpublished' %}Скрытые из каталога
+            {% else %}Стажировки, добавленные колледжем{% endif %}
         </h2>
+
         {% for internship in internships %}
-            <article class="surface-panel workspace-card" aria-labelledby="practice-internship-{{ internship.pk }}">
+            <article class="surface-panel workspace-card" aria-labelledby="college-internship-{{ internship.pk }}">
                 <div class="workspace-card-heading">
                     <div>
-                        <h3 id="practice-internship-{{ internship.pk }}">
+                        <h3 id="college-internship-{{ internship.pk }}">
                             <a href="{% url 'internship_detail' internship.id %}">{{ internship.title }}</a>
                         </h3>
-                        <p>{{ internship.company }}{% if internship.city %} · {{ internship.city }}{% endif %} · {{ internship.get_direction_display }}</p>
+                        <p>{{ internship.company_name }}{% if internship.city %} · {{ internship.city }}{% endif %} · {{ internship.get_specialty_display }}</p>
                     </div>
-                    <span class="status-chip status-practice-{{ internship.practice_status }}">{{ internship.get_practice_status_display }}</span>
+                    <span class="source-pill{% if internship.origin == 'college' %} is-college{% endif %}">
+                        {{ internship.source_name }}
+                    </span>
                 </div>
+
                 <dl class="account-details candidate-details">
-                    <div><dt>Формат работы</dt><dd>{{ internship.get_work_format_display }}</dd></div>
-                    <div><dt>График</dt><dd>{{ internship.get_schedule_display }}</dd></div>
-                    <div><dt>Продолжительность</dt><dd>{{ internship.get_duration_display }}</dd></div>
-                    <div><dt>Минимальный курс</dt><dd>{% if internship.minimum_course %}От {{ internship.minimum_course }}-го курса{% else %}Любой курс{% endif %}</dd></div>
-                    <div><dt>Договор для практики</dt><dd>{% if internship.practice_documents %}Оформляется{% else %}Не указано{% endif %}</dd></div>
-                    <div><dt>Требования</dt><dd>{{ internship.requirements }}</dd></div>
-                    <div><dt>Условия</dt><dd>{{ internship.conditions }}</dd></div>
+                    <div><dt>Отделение</dt><dd>{{ internship.get_department_display }}</dd></div>
+                    <div><dt>Оплата</dt><dd>{{ internship.salary_display }}</dd></div>
+                    <div><dt>Переходов к отклику</dt><dd>{{ internship.clicks_count }}</dd></div>
+                    <div><dt>Статус практики</dt><dd>{{ internship.get_practice_status_display }}</dd></div>
                 </dl>
+
                 <form class="application-decision-form" method="post" action="{% url 'update_practice_status' internship.id %}">
                     {% csrf_token %}
                     <input type="hidden" name="tab" value="{{ current_tab }}">
                     <div class="form-field">
-                        <label for="comment-{{ internship.pk }}">Комментарий для работодателя и студентов</label>
+                        <label for="comment-{{ internship.pk }}">Комментарий по практике для студентов КМПО</label>
                         <input type="text" id="comment-{{ internship.pk }}" name="comment"
                                value="{{ internship.practice_comment }}"
-                               placeholder="Например: подходит для ПМ.02 или укажите причину отклонения">
+                               placeholder="Например: подходит для ПМ.02 по специальности 09.02.07">
                     </div>
                     <div class="workspace-card-actions">
-                        <button class="button button-primary" type="submit" name="status" value="approved">Подтвердить</button>
-                        <button class="button button-outline button-danger" type="submit" name="status" value="rejected">Отклонить</button>
+                        <button class="button button-primary" type="submit" name="status" value="approved">Подтвердить практику</button>
+                        <button class="button button-outline" type="submit" name="status" value="rejected">Отклонить практику</button>
                     </div>
                 </form>
+
+                <div class="workspace-card-actions">
+                    <a class="button button-outline" href="{% url 'edit_internship' internship.id %}">Редактировать</a>
+                    {% if internship.has_external_url %}
+                        <a class="button button-outline" href="{{ internship.source_url }}" target="_blank" rel="noopener noreferrer">Открыть источник</a>
+                    {% endif %}
+                    <form method="post" action="{% url 'set_internship_publication' internship.id %}">
+                        {% csrf_token %}
+                        <button class="button button-outline" type="submit" name="publication"
+                                value="{% if internship.is_published %}unpublish{% else %}publish{% endif %}">
+                            {% if internship.is_published %}Скрыть{% else %}Опубликовать{% endif %}
+                        </button>
+                    </form>
+                    <form method="post" action="{% url 'delete_internship' internship.id %}"
+                          onsubmit="return confirm('Удалить эту стажировку?');">
+                        {% csrf_token %}
+                        <button class="button button-text button-danger" type="submit">Удалить</button>
+                    </form>
+                </div>
             </article>
         {% empty %}
             <div class="empty-state">
                 <span class="empty-mark material-symbols-outlined" aria-hidden="true">school</span>
                 <h3>В этом разделе стажировок нет</h3>
-                <p>Новые предложения для производственной практики появятся здесь.</p>
+                <p>Добавьте стажировку вручную или запустите автопарсинг с внешних сайтов.</p>
             </div>
         {% endfor %}
+    </section>
+
+    <section class="surface-panel workspace-card parser-status-panel" aria-labelledby="parser-runs-title">
+        <h2 id="parser-runs-title">Последние запуски автопарсинга</h2>
+        {% if recent_runs %}
+            <div class="parser-runs-list">
+                {% for run in recent_runs %}
+                    <div class="parser-run-row">
+                        <strong>{{ run.source_name }}</strong>
+                        <span>Найдено: {{ run.fetched_count }}</span>
+                        <span>Новых: +{{ run.saved_count }}</span>
+                        <span>Обновлено: {{ run.updated_count }}</span>
+                        <span>Отсеяно лишних: {{ run.filtered_out_count }}</span>
+                        <span class="status-chip status-{{ run.status }}">{{ run.get_status_display }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="muted-note">Парсинг ещё не запускался. Нажмите «Запустить автопарсинг» выше или выполните <code>python manage.py parse_internships</code>.</p>
+        {% endif %}
+
+        <h3>Настроенные сайты-источники</h3>
+        <div class="sources-grid">
+            {% for src in known_sources %}
+                <div class="source-status-item">
+                    <div>
+                        <strong>{{ src.name }}</strong>
+                        <p class="muted-note">{{ src.note }}</p>
+                    </div>
+                    {% if src.enabled %}
+                        <form method="post" action="{% url 'trigger_parse' %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="source_key" value="{{ src.key }}">
+                            <button class="button button-outline" type="submit">Обновить</button>
+                        </form>
+                    {% else %}
+                        <span class="status-chip">Отключён</span>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
     </section>
 {% endblock %}

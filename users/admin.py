@@ -1,28 +1,23 @@
-
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.urls import reverse
+
 from applications.models import Notification
-from .models import User, Resume, CollegeProfile, CompanyProfile, Skill
+
+from .models import CollegeProfile, Skill, User
 
 
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
-    list_display = ('username', 'full_name', 'email', 'role', 'is_active')
-    list_filter = ('role', 'is_active', 'is_staff', 'is_superuser')
+    list_display = ('username', 'full_name', 'email', 'role', 'preferred_specialty', 'is_active')
+    list_filter = ('role', 'preferred_specialty', 'is_active', 'is_staff', 'is_superuser')
     search_fields = ('username', 'full_name', 'email')
     fieldsets = BaseUserAdmin.fieldsets + (
-        ('Профиль', {'fields': ('full_name', 'role')}),
+        ('Профиль', {'fields': ('full_name', 'role', 'preferred_specialty')}),
     )
     add_fieldsets = BaseUserAdmin.add_fieldsets + (
-        ('Профиль', {'fields': ('full_name', 'email', 'role')}),
+        ('Профиль', {'fields': ('full_name', 'email', 'role', 'preferred_specialty')}),
     )
-
-
-@admin.register(Resume)
-class ResumeAdmin(admin.ModelAdmin):
-    list_display = ('user', 'education', 'specialty', 'direction', 'updated_at')
-    search_fields = ('user__full_name', 'user__username', 'education', 'specialty')
 
 
 @admin.register(CollegeProfile)
@@ -36,16 +31,13 @@ class CollegeProfileAdmin(admin.ModelAdmin):
         'status',
         'created_at',
     )
-
     list_filter = ('status',)
     search_fields = (
         'college_name',
         'user__full_name',
         'contact_email',
     )
-
     readonly_fields = ('created_at',)
-
     actions = ['approve_applications', 'reject_applications']
 
     @admin.action(description='Одобрить выбранные заявки')
@@ -82,13 +74,6 @@ class CollegeProfileAdmin(admin.ModelAdmin):
             )
             for profile in profiles
         ])
-
-
-@admin.register(CompanyProfile)
-class CompanyProfileAdmin(admin.ModelAdmin):
-    list_display = ('name', 'user', 'city', 'is_verified', 'updated_at')
-    list_filter = ('is_verified',)
-    search_fields = ('name', 'user__full_name', 'tech_stack__name', 'city')
 
 
 @admin.register(Skill)

@@ -1,11 +1,14 @@
 {% extends 'users/workspace_base.html' %}
 
-{% block title %}Мои отклики — КодСтарт{% endblock %}
+{% block title %}Мои отклики — КМПО Стажировки{% endblock %}
 
 {% block content %}
     {% include 'users/student_tabs.html' %}
     <section class="workspace-heading" aria-labelledby="applications-title">
-        <h1 id="applications-title">Мои отклики</h1>
+        <div>
+            <h1 id="applications-title">Мои отклики</h1>
+            <p>История переходов на сайты работодателей и личный трекер статуса.</p>
+        </div>
         <a class="button button-primary" href="{% url 'home' %}">Каталог стажировок</a>
     </section>
 
@@ -15,43 +18,56 @@
                 <div class="workspace-card-heading">
                     <div>
                         <h2><a href="{% url 'internship_detail' application.internship.id %}">{{ application.internship.title }}</a></h2>
-                        <p>{{ application.internship.company }}{% if application.internship.city %} · {{ application.internship.city }}{% endif %}</p>
-                        <p>
-                            Отклик от <time datetime="{{ application.created_at|date:'c' }}">{{ application.created_at|date:"d.m.Y" }}</time>
-                            {% if application.for_practice %} · Как производственная практика{% endif %}
-                            {% if not application.internship.is_published %} · Приём откликов завершён{% endif %}
-                        </p>
+                        <p>{{ application.internship.company_name }}{% if application.internship.city %} · {{ application.internship.city }}{% endif %} · {{ application.internship.source_name }}</p>
+                        <p>Переход <time datetime="{{ application.created_at|date:'c' }}">{{ application.created_at|date:"d.m.Y" }}</time></p>
                     </div>
                     <span class="status-chip status-{{ application.status }}">{{ application.get_status_display }}</span>
                 </div>
-                {% if application.cover_letter %}
-                    <div class="cover-letter-box">
-                        <strong>Ваше сопроводительное письмо</strong>
-                        <p>{{ application.cover_letter }}</p>
+
+                <form class="application-decision-form" method="post" action="{% url 'update_my_application' application.id %}">
+                    {% csrf_token %}
+                    <div class="form-field">
+                        <label for="status-{{ application.id }}">Статус отклика</label>
+                        <select id="status-{{ application.id }}" name="status">
+                            {% for value, label in status_choices %}
+                                <option value="{{ value }}"{% if application.status == value %} selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
                     </div>
-                {% endif %}
-                {% if application.employer_feedback %}
-                    <div class="feedback-box">
-                        <strong>Ответ работодателя</strong>
-                        <p>{{ application.employer_feedback }}</p>
+                    <div class="form-field">
+                        <label for="note-{{ application.id }}">Личная заметка</label>
+                        <input type="text" id="note-{{ application.id }}" name="student_note"
+                               value="{{ application.student_note }}"
+                               placeholder="Например: отправил резюме на hh.ru, жду ответа до пятницы">
                     </div>
-                {% endif %}
-                {% if application.status == 'pending' or application.status == 'test_task' or application.status == 'interview' %}
                     <div class="workspace-card-actions">
-                        <a class="button button-outline" href="{% url 'internship_detail' application.internship.id %}">Открыть стажировку</a>
-                        <form method="post" action="{% url 'withdraw_application' application.id %}"
-                              onsubmit="return confirm('Отозвать отклик на эту стажировку?');">
-                            {% csrf_token %}
-                            <button class="button button-text button-danger" type="submit">Отозвать отклик</button>
-                        </form>
+                        <button class="button button-outline" type="submit">Сохранить статус</button>
+                        {% if application.internship.has_external_url %}
+                            <a class="button button-primary external-apply-btn"
+                               href="{% url 'go_to_source' application.internship.id %}"
+                               target="_blank"
+                               rel="noopener noreferrer">
+                                Открыть на {{ application.internship.source_name }}
+                                <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>
+                            </a>
+                        {% endif %}
                     </div>
-                {% endif %}
+                </form>
+
+                <div class="workspace-card-actions">
+                    <a class="button button-outline" href="{% url 'internship_detail' application.internship.id %}">Подробнее</a>
+                    <form method="post" action="{% url 'withdraw_application' application.id %}"
+                          onsubmit="return confirm('Удалить эту запись из ваших откликов?');">
+                        {% csrf_token %}
+                        <button class="button button-text button-danger" type="submit">Удалить из списка</button>
+                    </form>
+                </div>
             </article>
         {% empty %}
             <div class="empty-state">
                 <span class="empty-mark material-symbols-outlined" aria-hidden="true">inbox</span>
-                <h2>Откликов пока нет</h2>
-                <p>Здесь появятся стажировки, на которые вы откликнулись.</p>
+                <h2>Переходов и откликов пока нет</h2>
+                <p>Когда вы нажмёте «Откликнуться» в каталоге, стажировка автоматически появится здесь.</p>
             </div>
         {% endfor %}
     </div>

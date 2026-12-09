@@ -1,397 +1,454 @@
+from unittest.mock import patch
 from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.core.exceptions import ValidationError
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from applications.models import Application, Notification
-from users.models import CompanyProfile, Resume, sync_skills
+from applications.models import Application
+from users.models import CollegeProfile
 
 from .forms import InternshipForm
-from .models import Internship, PracticeReview
+from .models import Internship, ParseRun, PracticeReview
+from .parsers.base import ParsedInternship
+from .parsers.fut import FutureTodayParser
+from .parsers.runner import run_parsers
+from .specialties import SPECIALTIES, classify_internship
+
+
+class SpecialtyClassifierTests(TestCase):
+    def test_accepts_all_15_kmpo_specialties(self):
+        samples = {
+            '09.02.06': ('Стажёр системный администратор Linux', '', ['Linux', 'Cisco']),
+            '09.02.07': ('Стажёр Python / Django веб-разработчик', '', ['Python', 'SQL']),
+            '09.02.11': ('Стажёр QA-инженер автотестирование Java', '', ['Java', 'QA']),
+            '09.02.12': ('Стажёр технической поддержки Service Desk', '', ['Helpdesk']),
+            '09.02.13': ('Стажёр Machine Learning / аналитик данных', '', ['ML', 'Python']),
+            '38.02.01': ('Стажёр бухгалтер / помощник экономиста 1С', '', ['1С:Бухгалтерия']),
+            '38.02.02': ('Стажёр в отдел страхования ОСАГО / андеррайтинг', '', ['Страхование']),
+            '38.02.03': ('Стажёр по транспортной логистике и ВЭД', '', ['Логистика']),
+            '38.02.06': ('Стажёр финансовый аналитик / казначейство', '', ['Финансы']),
+            '38.02.07': ('Стажёр банковского дела / кредитный отдел', '', ['Банковское дело']),
+            '40.02.04': ('Помощник юриста по договорной работе', '', ['Юриспруденция']),
+            '46.02.01': ('Стажёр делопроизводитель / архивариус', '', ['Документооборот']),
+            '46.02.02': ('Стажёр по электронному документообороту (ЭДО / Directum)', '', ['ЭДО']),
+            '43.02.16': ('Стажёр менеджер по туризму и бронированию отелей', '', ['Туризм']),
+            '21.02.19': ('Стажёр специалист по землеустройству и кадастру', '', ['Кадастр']),
+        }
+        self.assertEqual(len(samples), len(SPECIALTIES))
+        for expected_code, (title, desc, skills) in samples.items():
+            with self.subTest(specialty=expected_code):
+                result = classify_internship(title, desc, skills=skills, is_internship_source=True)
+                self.assertIsNotNone(result, f'Expected {expected_code} to match, got None')
+                self.assertEqual(result[0], expected_code)
+
+    def test_rejects_unrelated_and_senior_vacancies(self):
+        rejected = [
+            ('Врач-стажёр уролог', 'Здравоохранение', True),
+            ('Стажёр в медицинский отдел (Medical Affairs)', 'Фармацевтика', True),
+            ('Помощник риелтора (ученик-стажёр)', 'Продажа квартир', True),
+            ('Стажёр продавец-кассир в магазин', '', True),
+            ('Стажёр повар-бариста', '', True),
+            ('Стажёр SMM-менеджер и таргетолог', '', True),
+            ('Слесарь-сварщик стажёр', '', True),
+            ('Senior Python Developer', '', False),
+            ('Главный бухгалтер', '', False),
+            ('Старший юрист налоговой практики', '', True),
+            ('Лоцман-стажер', '', True),
+            ('Судебный юрист по банкротству в ex-international law firm', '', False),
+            ('Менеджер по международной логистике / International Logistics Specialist', '', False),
+            ('Лидерская программа Curiosity', 'Программа для выпускников вузов', True),
+            ('Стажёр-аналитик 1С', 'Только для студентов магистратуры и 5-го курса', True),
+            ('Python разработчик (5+ лет опыта)', 'Обычная вакансия без стажировки', False),
+        ]
+        for title, desc, is_intern_src in rejected:
+            with self.subTest(title=title):
+                self.assertIsNone(
+                    classify_internship(title, desc, is_internship_source=is_intern_src)
+                )
+
+    def test_rejects_higher_education_unless_college_mentioned(self):
+        self.assertIsNone(
+            classify_internship(
+                'Стажёр по ведению бухгалтерского учета',
+                'Недавние выпускники вузов',
+                education='Высшее образование — бакалавриат',
+                is_internship_source=False,
+            )
+        )
+        self.assertIsNotNone(
+            classify_internship(
+                'Бухгалтер-стажер',
+                'Подходит выпускникам вузов и колледжей (СПО)',
+                education='Среднее профессиональное образование',
+                is_internship_source=False,
+            )
+        )
+        self.assertIsNotNone(
+            classify_internship(
+                'Помощник юриста (стажировка)',
+                'Уверенный пользователь ПК',
+                education='Общее образование',
+                is_internship_source=False,
+            )
+        )
+
+
+class ParserRunnerTests(TestCase):
+    def test_run_parsers_filters_deduplicates_and_preserves_college_listings(self):
+        college_user = get_user_model().objects.create_user(username='col-test', role='college')
+        CollegeProfile.objects.create(
+            user=college_user,
+            college_name='КМПО РАНХиГС',
+            position='Куратор',
+            contact_phone='+74950000000',
+            contact_email='c@kmpo.ru',
+            status='approved',
+        )
+        manual = Internship.objects.create(
+            title='Ручная стажировка КМПО',
+            company_name='Партнёр',
+            specialty='09.02.07',
+            origin='college',
+            source_key='college',
+            source_name='Колледж КМПО',
+            source_url='https://example.com/same-url',
+            added_by=college_user,
+        )
+
+        fake_items = [
+            ParsedInternship(
+                external_id='101',
+                source_key='habr',
+                source_name='Хабр Карьера',
+                source_url='https://career.habr.com/vacancies/101',
+                title='Стажёр Python разработчик',
+                company_name='ТехКо',
+                city='Москва',
+                skills=['Python', 'Django'],
+                is_internship_source=True,
+            ),
+            ParsedInternship(
+                external_id='102',
+                source_key='habr',
+                source_name='Хабр Карьера',
+                source_url='https://career.habr.com/vacancies/102',
+                title='Стажёр врач-терапевт',
+                company_name='Клиника',
+                city='Москва',
+                is_internship_source=True,
+            ),
+            ParsedInternship(
+                external_id='103',
+                source_key='habr',
+                source_name='Хабр Карьера',
+                source_url='https://example.com/same-url',
+                title='Стажёр программист Python',
+                company_name='Другая компания',
+                is_internship_source=True,
+            ),
+        ]
+
+        class FakeHabrParser:
+            source_key = 'habr'
+            source_name = 'Хабр Карьера'
+
+            def fetch(self):
+                return fake_items
+
+        with patch('internships.parsers.runner.get_active_parsers', return_value=[FakeHabrParser()]):
+            runs = run_parsers()
+            self.assertEqual(len(runs), 1)
+            self.assertEqual(runs[0].fetched_count, 3)
+            self.assertEqual(runs[0].saved_count, 1)
+            self.assertEqual(runs[0].filtered_out_count, 1)
+            self.assertEqual(ParseRun.objects.count(), 1)
+
+            # Повторный запуск не создаёт дублей и не трогает ручную стажировку колледжа
+            runs2 = run_parsers()
+            self.assertEqual(runs2[0].saved_count, 0)
+            self.assertEqual(runs2[0].updated_count, 1)
+            manual.refresh_from_db()
+            self.assertEqual(manual.origin, 'college')
+            self.assertEqual(manual.title, 'Ручная стажировка КМПО')
+            self.assertEqual(Internship.objects.filter(origin='parsed').count(), 1)
+
+    def test_fut_parser_builds_company_alias_url_and_caption(self):
+        parser = FutureTodayParser()
+        parsed = parser._parse_item({
+            'uuid': 'abc-123',
+            'title': 'Стажировка в Б1',
+            'alias': 'intern-b1',
+            'generatedLink': '/internship/b1/intern-b1?utm_source=fut&utm_medium=catalog',
+            'company': {'alias': 'b1', 'caption': 'Б1'},
+            'description': 'Аудит и бухучёт',
+            'tags': [{'caption': 'Москва'}],
+        })
+        self.assertIsNotNone(parsed)
+        self.assertEqual(parsed.source_url, 'https://fut.ru/internship/b1/intern-b1')
+        self.assertEqual(parsed.company_name, 'Б1')
 
 
 @override_settings(STORAGES={
     **settings.STORAGES,
     'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
 })
-class CatalogSearchTests(TestCase):
+class CatalogAndCollegeTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        employer = get_user_model().objects.create_user(username='employer', role='employer')
-        nord = CompanyProfile.objects.create(user=employer, name='Норд', city='Москва')
-        lab = CompanyProfile.objects.create(user=employer, name='Стажёр Лаб', city='Казань')
-        cls.developer = Internship.objects.create(
-            title='Стажёр C++',
-            company_profile=nord,
+        cls.college_user = get_user_model().objects.create_user(
+            username='college-mgr', email='college-mgr@kmpo.ru', role='college'
+        )
+        cls.college_profile = CollegeProfile.objects.create(
+            user=cls.college_user,
+            college_name='КМПО РАНХиГС',
+            position='Руководитель практики',
+            contact_phone='+74951112233',
+            contact_email='practice@kmpo.ru',
+            status='approved',
+        )
+        cls.it_item = Internship.objects.create(
+            title='Стажёр Python / Django',
+            company_name='СеверТех',
+            specialty='09.02.07',
+            origin='parsed',
+            source_key='habr',
+            source_name='Хабр Карьера',
+            source_url='https://career.habr.com/vacancies/1',
             city='Москва',
-            direction='backend',
-            language='cpp',
-            minimum_course=2,
-            salary=65000,
-            schedule='flexible',
-            duration='3_months',
             work_format='hybrid',
-        )
-        cls.analyst = Internship.objects.create(
-            title='Аналитик данных',
-            company_profile=lab,
-            city='Казань',
-            direction='data',
-            language='sql',
-            salary=49000,
             schedule='part_time',
-            duration='2_months',
-            work_format='remote',
+            minimum_course=2,
+            salary=55000,
+        )
+        cls.econ_item = Internship.objects.create(
+            title='Стажёр бухгалтер 1С',
+            company_name='ФинАудит',
+            specialty='38.02.01',
+            origin='college',
+            source_key='college',
+            source_name='Колледж КМПО',
+            source_url='https://kmpo.ranepa.ru/practice',
+            added_by=cls.college_user,
+            city='Казань',
+            work_format='office',
+            schedule='full_time',
+            salary=0,
+        )
+        PracticeReview.objects.create(
+            internship=cls.econ_item,
+            college=cls.college_profile,
+            status='approved',
+            documents_available=True,
         )
 
-    def test_query_matches_title_or_company_without_cyrillic_case(self):
-        response = self.client.get(reverse('home'), {'q': '  СТАЖЁР  '})
-
-        self.assertQuerySetEqual(
-            response.context['internships'], [self.developer, self.analyst], ordered=False
-        )
-        self.assertEqual(response.context['selected_query'], 'СТАЖЁР')
-
-    def test_query_matches_punctuation_literally(self):
+    def test_catalog_filters_by_department_specialty_source_and_query(self):
         home = reverse('home')
 
-        response = self.client.get(home, {'q': 'C++'})
-        self.assertQuerySetEqual(response.context['internships'], [self.developer])
+        res_dept = self.client.get(home, {'department': 'it'})
+        self.assertQuerySetEqual(res_dept.context['internships'], [self.it_item])
 
-        response = self.client.get(home, {'q': '.*'})
-        self.assertQuerySetEqual(response.context['internships'], [])
-        self.assertContains(response, 'Стажировки не найдены')
+        res_spec = self.client.get(home, {'specialty': '38.02.01'})
+        self.assertQuerySetEqual(res_spec.context['internships'], [self.econ_item])
+
+        res_src = self.client.get(home, {'source': 'college'})
+        self.assertQuerySetEqual(res_src.context['internships'], [self.econ_item])
+
+        res_q = self.client.get(home, {'q': '09.02.07'})
+        self.assertQuerySetEqual(res_q.context['internships'], [self.it_item])
+
+        res_paid = self.client.get(home, {'paid': '1'})
+        self.assertQuerySetEqual(res_paid.context['internships'], [self.it_item])
 
     def test_search_combines_with_filters_and_reset_keeps_query(self):
         home = reverse('home')
         query = 'стажёр'
         response = self.client.get(home, {
             'q': query,
-            'direction': 'backend',
-            'language': 'cpp',
-            'course': '3',
+            'department': 'it',
             'city': 'москва',
-            'schedule': 'flexible',
             'work_format': 'hybrid',
         })
-
-        self.assertQuerySetEqual(response.context['internships'], [self.developer])
+        self.assertQuerySetEqual(response.context['internships'], [self.it_item])
         reset_url = f'{home}?{urlencode({"q": query})}'
         self.assertContains(response, f'href="{reset_url}"')
 
-        reset_response = self.client.get(reset_url)
-        self.assertFalse(reset_response.context['has_filters'])
-        self.assertQuerySetEqual(
-            reset_response.context['internships'], [self.developer, self.analyst], ordered=False
-        )
+    def test_external_redirect_apply_works_for_guest_and_student_without_resume(self):
+        go_url = reverse('go_to_source', args=[self.it_item.pk])
 
-    def test_course_matches_eligible_and_unrestricted_listings(self):
-        home = reverse('home')
+        guest_resp = self.client.get(go_url)
+        self.assertEqual(guest_resp.status_code, 302)
+        self.assertEqual(guest_resp['Location'], self.it_item.source_url)
+        self.it_item.refresh_from_db()
+        self.assertEqual(self.it_item.clicks_count, 1)
 
-        response = self.client.get(home, {'course': '1'})
-        self.assertQuerySetEqual(response.context['internships'], [self.analyst])
-
-        response = self.client.get(home, {'course': '2'})
-        self.assertQuerySetEqual(
-            response.context['internships'], [self.developer, self.analyst], ordered=False
-        )
-
-    def test_catalog_offers_courses_one_to_six(self):
-        response = self.client.get(reverse('home'), {'course': '7'})
-
-        self.assertEqual([value for value, _ in response.context['course_choices']], [1, 2, 3, 4, 5, 6])
-        self.assertIsNone(response.context['selected_course'])
-
-    def test_catalog_ignores_the_removed_salary_filter(self):
-        response = self.client.get(reverse('home'), {'salary': '100000'})
-
-        self.assertNotContains(response, 'name="salary"')
-        self.assertFalse(response.context['has_extra_filters'])
-        self.assertQuerySetEqual(
-            response.context['internships'], [self.developer, self.analyst], ordered=False
-        )
-
-    def test_listing_form_offers_courses_one_to_six(self):
-        new_field = InternshipForm().fields['minimum_course']
-        self.assertEqual([value for value, _ in new_field.choices], ['', 1, 2, 3, 4, 5, 6])
-
-        self.developer.minimum_course = 5
-        existing_field = InternshipForm(instance=self.developer).fields['minimum_course']
-        self.assertEqual([value for value, _ in existing_field.choices], ['', 1, 2, 3, 4, 5, 6])
-
-    def test_language_matches_listings_independently_of_direction(self):
-        response = self.client.get(reverse('home'), {'language': 'sql'})
-
-        self.assertQuerySetEqual(response.context['internships'], [self.analyst])
-
-    def test_city_filter_accepts_multiple_catalog_cities(self):
-        response = self.client.get(reverse('home'), {'city': ['москва', 'Казань', 'Неизвестный город']})
-
-        self.assertEqual(response.context['selected_cities'], ['Москва', 'Казань'])
-        self.assertEqual(len(response.context['city_choices']), 15)
-        self.assertQuerySetEqual(
-            response.context['internships'], [self.developer, self.analyst], ordered=False
-        )
-        self.assertContains(response, 'name="city" value="Москва" checked')
-        self.assertContains(response, 'name="city" value="Казань" checked')
-
-    def test_employer_city_picker_uses_the_catalog_choices(self):
-        self.client.force_login(self.developer.employer)
-
-        response = self.client.get(reverse('create_internship'))
-
-        self.assertContains(response, 'type="radio" form="internship-editor" name="city"', count=15)
-        self.assertContains(response, 'name="city" value="Санкт-Петербург"')
-        self.assertContains(response, 'class="button button-primary city-confirm"')
-
-    def test_employer_city_field_preserves_only_its_own_legacy_city(self):
-        legacy_city = 'Старый город'
-        self.developer.city = legacy_city
-
-        new_city_field = InternshipForm().fields['city']
-        self.assertEqual(new_city_field.clean(''), '')
-        with self.assertRaises(ValidationError):
-            new_city_field.clean(legacy_city)
-
-        saved_city_field = InternshipForm(instance=self.developer).fields['city']
-        self.assertEqual(saved_city_field.clean(legacy_city), legacy_city)
-
-    def test_applicant_can_apply_from_the_catalog(self):
-        applicant = get_user_model().objects.create_user(username='applicant', role='applicant')
-        Resume.objects.create(user=applicant)
-        Notification.objects.create(user=applicant, message='Уведомление', link='/')
-        self.client.force_login(applicant)
-        application_url = reverse('apply_internship', args=[self.developer.pk])
-
-        response = self.client.get(reverse('home'))
-        self.assertContains(response, f'action="{application_url}"')
-        self.assertContains(response, 'Уведомления, непрочитанных 1')
-
-        response = self.client.post(application_url)
-        self.assertRedirects(response, reverse('home'))
-        self.assertTrue(Application.objects.filter(applicant=applicant, internship=self.developer).exists())
-
-    def test_employer_can_create_and_edit_a_listing(self):
-        self.client.force_login(self.developer.employer)
-        fields = {
-            'title': 'Стажёр Go-разработчик',
-            'company': 'Норд',
-            'direction': 'backend',
-            'language': 'go',
-            'entry_level': 'zero',
-            'skills': 'Go, PostgreSQL, Docker',
-            'city': 'Москва',
-            'minimum_course': 2,
-            'salary': 60000,
-            'schedule': 'flexible',
-            'duration': '3_months',
-            'work_format': 'hybrid',
-            'requirements': 'Основы Go',
-            'conditions': 'Работа с наставником',
-        }
-
-        response = self.client.post(reverse('create_internship'), fields)
-        self.assertRedirects(response, reverse('my_internships'))
-        internship = Internship.objects.get(title=fields['title'], company_profile__user=self.developer.employer)
-        self.assertTrue(internship.is_published)
-        self.assertContains(self.client.get(reverse('home')), internship.title)
-
-        fields['salary'] = 70000
-        response = self.client.post(reverse('edit_internship', args=[internship.pk]), fields)
-        self.assertRedirects(response, reverse('my_internships'))
-        internship.refresh_from_db()
-        self.assertEqual(internship.salary, 70000)
-
-    def test_unpublishing_a_listing_keeps_existing_applications(self):
-        applicant = get_user_model().objects.create_user(username='applicant', role='applicant')
-        second_applicant = get_user_model().objects.create_user(username='second', role='applicant')
-        Resume.objects.create(user=second_applicant)
-        existing = Application.objects.create(applicant=applicant, internship=self.developer)
-        self.client.force_login(self.developer.employer)
-        publication_url = reverse('set_internship_publication', args=[self.developer.pk])
-
-        self.assertRedirects(
-            self.client.post(publication_url, {'publication': 'unpublish'}), reverse('my_internships')
-        )
-        responses = self.client.get(reverse('internship_applications', args=[self.developer.pk]))
-        self.assertQuerySetEqual(responses.context['applications'], [existing])
-        self.assertNotContains(self.client.get(reverse('home')), self.developer.title)
-
-        self.client.force_login(second_applicant)
-        self.client.post(reverse('apply_internship', args=[self.developer.pk]))
-        self.assertFalse(Application.objects.filter(applicant=second_applicant).exists())
-
-        self.client.force_login(self.developer.employer)
-        self.client.post(publication_url, {'publication': 'publish'})
-        self.assertContains(self.client.get(reverse('home')), self.developer.title)
-
-    def test_other_employers_cannot_manage_a_listing(self):
-        other = get_user_model().objects.create_user(username='other-employer', role='employer')
-        self.client.force_login(other)
-
-        response = self.client.post(
-            reverse('set_internship_publication', args=[self.developer.pk]), {'publication': 'unpublish'}
-        )
-        self.assertEqual(response.status_code, 404)
-        self.assertEqual(self.client.get(reverse('internship_applications', args=[self.developer.pk])).status_code, 404)
-
-    def test_invalid_catalog_filter_values_are_ignored(self):
-        response = self.client.get(reverse('home'), {
-            'direction': 'unknown',
-            'language': 'brainfuck',
-            'schedule': 'nights',
-            'work_format': 'space',
-        })
-        self.assertFalse(response.context['has_filters'])
-        self.assertQuerySetEqual(
-            response.context['internships'], [self.developer, self.analyst], ordered=False
-        )
-
-    def test_city_filter_does_not_match_substring_cities(self):
-        sib = CompanyProfile.objects.create(user=self.developer.employer, name='Сибирь')
-        omsk_co = CompanyProfile.objects.create(user=self.developer.employer, name='ОмскТех')
-        tomsk = Internship.objects.create(
-            title='Стажёр QA',
-            company_profile=sib,
-            city='Томск',
-            direction='qa',
-            salary=0,
-            schedule='flexible',
-            duration='1_month',
-            work_format='remote',
-        )
-        omsk = Internship.objects.create(
-            title='Стажёр DevOps',
-            company_profile=omsk_co,
-            city='Омск',
-            direction='devops',
-            salary=30000,
-            schedule='full_time',
-            duration='3_months',
-            work_format='office',
-        )
-        response = self.client.get(reverse('home'), {'city': 'Омск'})
-        self.assertQuerySetEqual(response.context['internships'], [omsk])
-        self.assertNotIn(tomsk, response.context['internships'])
-
-    def test_practice_status_labels_and_recheck_on_edit(self):
-        PracticeReview.objects.create(internship=self.developer, status='rejected')
-        PracticeReview.objects.create(internship=self.analyst, status='approved')
-
-        home_response = self.client.get(reverse('home'))
-        self.assertContains(home_response, 'Подходит для практики · подтверждено')
-        self.assertContains(home_response, 'Без оплаты') if self.analyst.salary == 0 else None
-
-        self.client.force_login(self.developer.employer)
-        self.client.post(reverse('edit_internship', args=[self.developer.pk]), {
-            'title': self.developer.title,
-            'company': self.developer.company,
-            'direction': self.developer.direction,
-            'language': self.developer.language,
-            'entry_level': 'zero',
-            'city': self.developer.city,
-            'minimum_course': self.developer.minimum_course,
-            'salary': 0,
-            'schedule': self.developer.schedule,
-            'duration': self.developer.duration,
-            'work_format': self.developer.work_format,
-            'practice_available': 'on',
-            'requirements': 'C++',
-            'conditions': 'Ментор',
-        })
-        self.developer.refresh_from_db()
-        self.assertEqual(self.developer.practice_status, 'pending')
-        self.assertContains(self.client.get(reverse('home')), 'Без оплаты')
-        self.assertContains(self.client.get(reverse('home')), 'Заявлено для практики · на проверке')
-
-    def test_applicant_sees_applied_badge_and_next_preserves_local_filters(self):
-        applicant = get_user_model().objects.create_user(username='student-filter', role='applicant')
-        Resume.objects.create(user=applicant, education='Колледж')
-        self.client.force_login(applicant)
-
-        filtered_url = f"{reverse('home')}?direction=backend"
-        response = self.client.post(
-            reverse('apply_internship', args=[self.developer.pk]),
-            {'next': filtered_url},
-        )
-        self.assertRedirects(response, filtered_url)
-        self.assertContains(self.client.get(filtered_url), 'Вы откликнулись')
-
-        external_response = self.client.post(
-            reverse('apply_internship', args=[self.analyst.pk]),
-            {'next': 'https://evil.example/'},
-        )
-        self.assertRedirects(external_response, reverse('home'))
-
-    def test_detail_page_increments_views_and_saved_toggle_works(self):
-        detail_url = reverse('internship_detail', args=[self.developer.pk])
-        self.assertContains(self.client.get(detail_url), self.developer.title)
-        self.developer.refresh_from_db()
-        self.assertEqual(self.developer.views_count, 1)
-
-        applicant = get_user_model().objects.create_user(username='saved-student', role='applicant')
-        self.client.force_login(applicant)
-        self.assertContains(self.client.get(detail_url), 'Отправить отклик')
-        self.assertRedirects(
-            self.client.post(reverse('toggle_saved_internship', args=[self.developer.pk])),
-            detail_url,
-        )
-        self.assertContains(self.client.get(detail_url), 'В избранном')
-        self.assertContains(self.client.get(reverse('saved_internships')), self.developer.title)
-
-    def test_only_the_employer_can_open_their_unpublished_listing(self):
-        self.developer.is_published = False
-        self.developer.save(update_fields=['is_published'])
-        detail_url = reverse('internship_detail', args=[self.developer.pk])
-
-        self.assertEqual(self.client.get(detail_url).status_code, 404)
-
-        other = get_user_model().objects.create_user(username='non-owner', role='employer')
-        self.client.force_login(other)
-        self.assertEqual(self.client.get(detail_url).status_code, 404)
-
-        self.client.force_login(self.developer.employer)
-        self.assertContains(self.client.get(detail_url), self.developer.title)
-        self.developer.refresh_from_db()
-        self.assertEqual(self.developer.views_count, 0)
-
-    def test_duplicate_internship_creates_unpublished_copy(self):
-        self.client.force_login(self.developer.employer)
-        response = self.client.post(reverse('duplicate_internship', args=[self.developer.pk]))
-        copy = Internship.objects.get(title=f'{self.developer.title} (копия)')
-        self.assertFalse(copy.is_published)
-        self.assertRedirects(response, reverse('edit_internship', args=[copy.pk]))
-
-    def test_employer_company_profile_candidates_and_withdraw(self):
-        self.client.force_login(self.developer.employer)
-        self.client.post(reverse('company_profile'), {
-            'name': 'Норд Тех',
-            'city': 'Москва',
-            'tech_stack': 'C++, Go, Docker',
-        })
-        self.assertEqual(self.developer.employer.company_profiles.first().name, 'Норд Тех')
-
-        student = get_user_model().objects.create_user(username='cand-student', role='applicant', full_name='Тест Студент')
-        r = Resume.objects.create(user=student, education='ИТМО', looking_for_practice=True)
-        sync_skills(r.skills, 'C++, Git')
-        cand_response = self.client.get(reverse('employer_candidates'), {'practice': '1'})
-        self.assertContains(cand_response, 'Тест Студент')
-
-        self.client.post(reverse('invite_candidate', args=[student.pk]), {
-            'internship_id': self.developer.pk,
-            'message': 'Ждём вас!',
-        })
-        self.assertTrue(Notification.objects.filter(user=student).exists())
-
+        student = get_user_model().objects.create_user(username='st-go', role='applicant')
         self.client.force_login(student)
-        self.client.post(reverse('apply_internship', args=[self.developer.pk]), {
-            'cover_letter': 'Очень хочу на стажировку',
-            'for_practice': '1',
+        st_resp = self.client.get(go_url)
+        self.assertEqual(st_resp.status_code, 302)
+        self.assertEqual(st_resp['Location'], self.it_item.source_url)
+        self.assertTrue(Application.objects.filter(applicant=student, internship=self.it_item, status='clicked').exists())
+
+    def test_college_can_create_edit_and_unpublish_internship(self):
+        self.client.force_login(self.college_user)
+        response = self.client.post(reverse('create_internship'), {
+            'title': 'Помощник юриста КМПО',
+            'company_name': 'ПравоГрупп',
+            'specialty': '40.02.04',
+            'source_url': 'https://kmpo.ranepa.ru/law',
+            'source_name': 'Колледж КМПО',
+            'city': 'Москва',
+            'work_format': 'office',
+            'schedule': 'part_time',
+            'duration': '2_months',
+            'minimum_course': 2,
+            'salary': 35000,
+            'practice_approved': 'on',
+            'practice_documents': 'on',
+            'requirements': 'Знание ГК РФ',
+            'conditions': 'Оформление практики',
         })
-        app = Application.objects.get(applicant=student, internship=self.developer)
-        self.assertTrue(app.for_practice)
-        self.assertRedirects(self.client.post(reverse('withdraw_application', args=[app.pk])), reverse('my_applications'))
-        self.assertFalse(Application.objects.filter(pk=app.pk).exists())
+        self.assertRedirects(response, reverse('college_dashboard'))
+        created = Internship.objects.get(title='Помощник юриста КМПО')
+        self.assertEqual(created.origin, 'college')
+        self.assertEqual(created.department, 'law_docs')
+        self.assertEqual(created.practice_status, 'approved')
+
+        self.client.post(reverse('set_internship_publication', args=[created.pk]), {'publication': 'unpublish'})
+        created.refresh_from_db()
+        self.assertFalse(created.is_published)
+
+    def test_student_cannot_create_internship(self):
+        student = get_user_model().objects.create_user(username='st-no-create', role='applicant')
+        self.client.force_login(student)
+        self.assertRedirects(self.client.get(reverse('create_internship')), reverse('home'))
+        self.assertEqual(InternshipForm().fields['minimum_course'].choices[1:], [(1, '1-й курс'), (2, '2-й курс'), (3, '3-й курс'), (4, '4-й курс')])
+
+
+
+@override_settings(STORAGES={
+    **settings.STORAGES,
+    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+})
+class ApiTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.password = 'ApiTesting2026!'
+        cls.student = get_user_model().objects.create_user(
+            username='api-student@kmpo.ru',
+            email='api-student@kmpo.ru',
+            password=cls.password,
+            full_name='Студент API',
+            role='applicant',
+        )
+        cls.college_user = get_user_model().objects.create_user(
+            username='api-college@kmpo.ru',
+            email='api-college@kmpo.ru',
+            password=cls.password,
+            full_name='Куратор API',
+            role='college',
+        )
+        CollegeProfile.objects.create(
+            user=cls.college_user,
+            college_name='КМПО РАНХиГС',
+            position='Куратор',
+            contact_phone='+74950000000',
+            contact_email='api@kmpo.ru',
+            status='approved',
+        )
+        cls.internship = Internship.objects.create(
+            title='Стажёр Python API',
+            company_name='КодТех',
+            specialty='09.02.07',
+            origin='parsed',
+            source_key='habr',
+            source_name='Хабр Карьера',
+            source_url='https://career.habr.com/vacancies/777',
+            city='Москва',
+            work_format='remote',
+            salary=50000,
+        )
+
+    def test_cors_preflight_and_public_endpoints(self):
+        opt = self.client.options(
+            '/api/internships/',
+            HTTP_ORIGIN='https://spottq.github.io',
+        )
+        self.assertEqual(opt.status_code, 204)
+        self.assertEqual(opt['Access-Control-Allow-Origin'], 'https://spottq.github.io')
+
+        health = self.client.get('/api/health/', HTTP_ORIGIN='https://spottq.github.io')
+        self.assertEqual(health.status_code, 200)
+        self.assertEqual(health['Access-Control-Allow-Origin'], 'https://spottq.github.io')
+        self.assertEqual(health.json()['internships_count'], 1)
+
+        meta = self.client.get('/api/meta/')
+        self.assertEqual(meta.status_code, 200)
+        self.assertEqual(len(meta.json()['departments']), 4)
+
+        lst = self.client.get('/api/internships/', {'department': 'it'})
+        self.assertEqual(lst.status_code, 200)
+        self.assertEqual(lst.json()['total_found'], 1)
+
+    def test_auth_saved_click_and_applications_flow(self):
+        login_resp = self.client.post(
+            '/api/auth/login/',
+            data='{"email":"api-student@kmpo.ru","password":"ApiTesting2026!"}',
+            content_type='application/json',
+        )
+        self.assertEqual(login_resp.status_code, 200)
+        token = login_resp.json()['token']
+        auth = {'HTTP_AUTHORIZATION': f'Bearer {token}'}
+
+        me = self.client.patch(
+            '/api/auth/me/',
+            data='{"preferred_specialty":"09.02.07"}',
+            content_type='application/json',
+            **auth,
+        )
+        self.assertEqual(me.status_code, 200)
+        self.assertEqual(me.json()['user']['preferred_specialty'], '09.02.07')
+
+        tog = self.client.post(f'/api/saved/{self.internship.pk}/toggle/', **auth)
+        self.assertTrue(tog.json()['is_saved'])
+        self.assertEqual(len(self.client.get('/api/saved/', **auth).json()['items']), 1)
+
+        click = self.client.post(f'/api/internships/{self.internship.pk}/click/', **auth)
+        self.assertEqual(click.status_code, 200)
+        self.assertEqual(click.json()['source_url'], self.internship.source_url)
+
+        apps = self.client.get('/api/applications/', **auth).json()['items']
+        self.assertEqual(len(apps), 1)
+        app_id = apps[0]['id']
+
+        upd = self.client.patch(
+            f'/api/applications/{app_id}/',
+            data='{"status":"applied","student_note":"Откликнулся"}',
+            content_type='application/json',
+            **auth,
+        )
+        self.assertEqual(upd.json()['status'], 'applied')
+
+    def test_college_api_dashboard_and_create(self):
+        login_resp = self.client.post(
+            '/api/auth/login/',
+            data='{"email":"api-college@kmpo.ru","password":"ApiTesting2026!"}',
+            content_type='application/json',
+        )
+        token = login_resp.json()['token']
+        auth = {'HTTP_AUTHORIZATION': f'Bearer {token}'}
+
+        dash = self.client.get('/api/college/dashboard/?tab=parsed', **auth)
+        self.assertEqual(dash.status_code, 200)
+        self.assertEqual(dash.json()['counts']['parsed'], 1)
+
+        created = self.client.post(
+            '/api/college/internships/',
+            data='{"title":"Стажёр 1С Колледж","company_name":"КМПО Партнёр","specialty":"38.02.01","city":"Москва","salary":30000,"practice_approved":true}',
+            content_type='application/json',
+            **auth,
+        )
+        self.assertEqual(created.status_code, 201)
+        self.assertEqual(created.json()['item']['origin'], 'college')
+        self.assertEqual(created.json()['item']['practice_status'], 'approved')

@@ -1,7 +1,7 @@
 {% extends 'users/workspace_base.html' %}
 {% load static %}
 
-{% block title %}Регистрация — КодСтарт{% endblock %}
+{% block title %}Регистрация — КМПО Стажировки{% endblock %}
 {% block scripts %}<script src="{% static 'users/js/account.js' %}" defer></script>{% endblock %}
 
 {% block content %}
@@ -16,7 +16,7 @@
             <div class="form-field">{{ form.password1.as_field_group }}</div>
             <div class="form-field">{{ form.password2.as_field_group }}</div>
             <fieldset class="college-fields" id="college-fields">
-                <legend>Информация об учебном заведении</legend>
+                <legend>Информация о колледже</legend>
                 <div class="form-field">{{ form.institution_type.as_field_group }}</div>
                 <div class="form-field">{{ form.college_name.as_field_group }}</div>
                 <div class="form-field">{{ form.position.as_field_group }}</div>

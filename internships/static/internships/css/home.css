@@ -1171,3 +1171,76 @@ html:has(.city-dialog[open]) {
         width: 100%;
     }
 }
+
+
+/* === Агрегатор КМПО: чипы отделений, бейджи источников и кнопка внешнего отклика === */
+.department-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-bottom: 1.25rem;
+}
+
+.dept-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: .45rem .9rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--muted);
+    font-size: .875rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+}
+
+.dept-chip:hover {
+    border-color: var(--control-hover);
+    color: var(--ink);
+}
+
+.dept-chip.is-active {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+
+.dept-chip-mine {
+    border-style: dashed;
+}
+
+.source-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    margin-left: .5rem;
+    padding: .15rem .55rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface-muted);
+    color: var(--muted);
+    font-size: .78rem;
+    font-weight: 600;
+    vertical-align: middle;
+}
+
+.source-pill .material-symbols-outlined {
+    font-size: .95rem;
+}
+
+.source-pill.is-college {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+
+.external-apply-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+}
+
+.external-apply-btn .material-symbols-outlined {
+    font-size: 1.05rem;
+}

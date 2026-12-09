@@ -941,3 +941,54 @@
         text-align: left;
     }
 }
+
+
+/* === Панель парсера в кабинете колледжа === */
+.parser-status-panel {
+    margin-top: 1.5rem;
+    display: grid;
+    gap: 1rem;
+}
+
+.parser-runs-list {
+    display: grid;
+    gap: .5rem;
+}
+
+.parser-run-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem 1.25rem;
+    padding: .65rem .9rem;
+    border: 1px solid var(--line);
+    border-radius: .75rem;
+    background: var(--surface-muted);
+    font-size: .9rem;
+}
+
+.parser-run-row strong {
+    min-width: 11rem;
+}
+
+.sources-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+    gap: .75rem;
+}
+
+.source-status-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .75rem .9rem;
+    border: 1px solid var(--line);
+    border-radius: .75rem;
+    background: var(--surface-muted);
+}
+
+.source-status-item p {
+    margin: .2rem 0 0;
+    font-size: .82rem;
+}

@@ -1,6 +1,6 @@
 {% extends 'users/workspace_base.html' %}
 
-{% block title %}Избранные стажировки — КодСтарт{% endblock %}
+{% block title %}Избранные стажировки — КМПО Стажировки{% endblock %}
 
 {% block content %}
     {% include 'users/student_tabs.html' %}
@@ -19,14 +19,22 @@
                     <div class="workspace-card-heading">
                         <div>
                             <h2><a href="{% url 'internship_detail' internship.id %}">{{ internship.title }}</a></h2>
-                            <p>{{ internship.company }}{% if internship.city %} · {{ internship.city }}{% endif %} · {{ internship.get_work_format_display }}</p>
+                            <p>{{ internship.company_name }}{% if internship.city %} · {{ internship.city }}{% endif %} · {{ internship.get_specialty_display }}</p>
                         </div>
-                        <span class="status-chip">{% if internship.salary %}{{ internship.salary|floatformat:"0g" }}&nbsp;₽{% else %}Без оплаты{% endif %}</span>
+                        <span class="status-chip">{{ internship.salary_display }}</span>
                     </div>
                     <div class="workspace-card-actions">
-                        <a class="button button-primary" href="{% url 'internship_detail' internship.id %}">
-                            {% if internship.id in applied_ids %}Вы откликнулись · Открыть{% else %}Подробнее и откликнуться{% endif %}
-                        </a>
+                        {% if internship.has_external_url %}
+                            <a class="button button-primary external-apply-btn"
+                               href="{% url 'go_to_source' internship.id %}"
+                               target="_blank"
+                               rel="noopener noreferrer">
+                                {% if internship.id in applied_ids %}Открыть снова на {{ internship.source_name }}{% else %}Откликнуться на {{ internship.source_name }}{% endif %}
+                                <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>
+                            </a>
+                        {% else %}
+                            <a class="button button-primary" href="{% url 'internship_detail' internship.id %}">Подробнее</a>
+                        {% endif %}
                         <form method="post" action="{% url 'toggle_saved_internship' internship.id %}">
                             {% csrf_token %}
                             <input type="hidden" name="next" value="{% url 'saved_internships' %}">

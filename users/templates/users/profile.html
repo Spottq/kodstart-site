@@ -1,6 +1,6 @@
 {% extends 'users/workspace_base.html' %}
 
-{% block title %}Мой профиль — КодСтарт{% endblock %}
+{% block title %}Мой профиль — КМПО Стажировки{% endblock %}
 
 {% block content %}
     {% if user.role == 'applicant' %}
@@ -18,7 +18,17 @@
             <dl class="account-details">
                 <div><dt>ФИО</dt><dd>{{ user.full_name|default:"Не указано" }}</dd></div>
                 <div><dt>Электронная почта</dt><dd>{{ user.email|default:"Не указана" }}</dd></div>
+                {% if user.role == 'applicant' %}
+                    <div><dt>Специальность КМПО</dt><dd>{{ user.get_preferred_specialty_display|default:"Не выбрана" }}</dd></div>
+                {% endif %}
             </dl>
+            {% if user.role == 'applicant' and specialty_form %}
+                <form class="account-form" method="post">
+                    {% csrf_token %}
+                    <div class="form-field">{{ specialty_form.preferred_specialty.as_field_group }}</div>
+                    <button class="button button-primary" type="submit">Сохранить специальность</button>
+                </form>
+            {% endif %}
             <form method="post" action="{% url 'logout' %}">
                 {% csrf_token %}
                 <button class="button button-outline" type="submit">Выйти из аккаунта</button>
@@ -27,16 +37,14 @@
         <section class="surface-panel workspace-card profile-shortcuts" aria-labelledby="account-title">
             <h2 id="account-title">Мой аккаунт</h2>
             {% if user.role == 'applicant' %}
-                <a href="{% url 'resume' %}"><span class="material-symbols-outlined" aria-hidden="true">description</span>Моё резюме</a>
                 <a href="{% url 'my_applications' %}"><span class="material-symbols-outlined" aria-hidden="true">inbox</span>Мои отклики</a>
                 <a href="{% url 'saved_internships' %}"><span class="material-symbols-outlined" aria-hidden="true">bookmark</span>Избранное</a>
-            {% elif user.role == 'employer' %}
-                <a href="{% url 'my_internships' %}"><span class="material-symbols-outlined" aria-hidden="true">business_center</span>Кабинет работодателя</a>
-                <a href="{% url 'employer_applications' %}"><span class="material-symbols-outlined" aria-hidden="true">inbox</span>Отклики на стажировки</a>
-                <a href="{% url 'employer_candidates' %}"><span class="material-symbols-outlined" aria-hidden="true">group</span>База студентов</a>
-                <a href="{% url 'company_profile' %}"><span class="material-symbols-outlined" aria-hidden="true">apartment</span>Профиль компании</a>
+                {% if user.preferred_specialty %}
+                    <a href="{% url 'home' %}?specialty={{ user.preferred_specialty }}"><span class="material-symbols-outlined" aria-hidden="true">school</span>Стажировки по моей специальности</a>
+                {% endif %}
             {% elif user.role == 'college' %}
-                <a href="{% url 'college_dashboard' %}"><span class="material-symbols-outlined" aria-hidden="true">school</span>Кабинет колледжа / вуза</a>
+                <a href="{% url 'college_dashboard' %}"><span class="material-symbols-outlined" aria-hidden="true">school</span>Кабинет колледжа</a>
+                <a href="{% url 'create_internship' %}"><span class="material-symbols-outlined" aria-hidden="true">add</span>Добавить стажировку</a>
             {% endif %}
             <a href="{% url 'home' %}"><span class="material-symbols-outlined" aria-hidden="true">search</span>Каталог стажировок</a>
         </section>

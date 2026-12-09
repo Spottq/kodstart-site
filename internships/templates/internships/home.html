@@ -4,13 +4,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>КодСтарт — IT-стажировки для студентов колледжей и вузов</title>
+    <title>КМПО Стажировки — агрегатор стажировок и практик для студентов КМПО РАНХиГС</title>
     <script src="{% static 'internships/js/theme.js' %}"></script>
     <script src="{% static 'internships/js/city-picker.js' %}" defer></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&amp;icon_names=bookmark,business_center,calendar_month,check_circle,close,code,dark_mode,expand_more,laptop_chromebook,light_mode,location_on,notifications,person,schedule,school,search,search_off,tune,verified,visibility&amp;display=block">
-    <link rel="stylesheet" href="{% static 'internships/css/home.css' %}?v=20261130-1">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&amp;icon_names=bookmark,business_center,calendar_month,check_circle,close,code,dark_mode,expand_more,laptop_chromebook,light_mode,location_on,notifications,open_in_new,person,public,schedule,school,search,search_off,tune,verified,visibility&amp;display=block">
+    <link rel="stylesheet" href="{% static 'internships/css/home.css' %}?v=20261207-1">
     {% if user.is_authenticated %}
         {% include 'applications/notification_assets.html' %}
     {% endif %}
@@ -18,16 +18,16 @@
 <body>
     <header class="page-grid navbar">
         <a class="brand" href="{% url 'home' %}">
-            <span class="brand-mark material-symbols-outlined" aria-hidden="true">code</span>
-            КодСтарт
+            <span class="brand-mark material-symbols-outlined" aria-hidden="true">school</span>
+            КМПО Стажировки
         </a>
 
         <div class="navbar-tools">
             <div class="catalog-search" role="search" aria-label="Поиск стажировок">
                 <span class="search-icon material-symbols-outlined" aria-hidden="true">search</span>
-                <label class="visually-hidden" for="catalog-query">Название, компания или стек</label>
+                <label class="visually-hidden" for="catalog-query">Название, компания, навык или код специальности</label>
                 <input type="search" id="catalog-query" name="q" form="catalog-filters"
-                       placeholder="Название, компания или стек (Python, React…)" value="{{ selected_query }}">
+                       placeholder="Название, компания, навык или код (09.02.07, Python, 1С…)" value="{{ selected_query }}">
                 <button class="button button-primary search-submit" type="submit" form="catalog-filters">
                     Найти
                 </button>
@@ -44,12 +44,8 @@
                         <a class="icon-link" href="{% url 'saved_internships' %}" aria-label="Избранное" title="Избранное">
                             <span class="material-symbols-outlined" aria-hidden="true">bookmark</span>
                         </a>
-                    {% elif user.role == 'employer' %}
-                        <a class="icon-link" href="{% url 'my_internships' %}" aria-label="Кабинет работодателя" title="Кабинет работодателя">
-                            <span class="material-symbols-outlined" aria-hidden="true">business_center</span>
-                        </a>
                     {% elif user.role == 'college' %}
-                        <a class="icon-link" href="{% url 'college_dashboard' %}" aria-label="Кабинет колледжа / вуза" title="Кабинет колледжа / вуза">
+                        <a class="icon-link" href="{% url 'college_dashboard' %}" aria-label="Кабинет колледжа" title="Кабинет колледжа">
                             <span class="material-symbols-outlined" aria-hidden="true">school</span>
                         </a>
                     {% endif %}
@@ -73,12 +69,42 @@
 
             <form class="filters-form" id="catalog-filters" method="get" action="{% url 'home' %}">
                 <div class="filter-field">
-                    <label for="language">Язык программирования</label>
+                    <label for="department">Отделение КМПО</label>
                     <div class="select-field">
-                        <select name="language" id="language">
-                            <option value="">Любой язык</option>
-                            {% for value, label in language_choices %}
-                                <option value="{{ value }}"{% if selected_language == value %} selected{% endif %}>{{ label }}</option>
+                        <select name="department" id="department">
+                            <option value="">Все отделения</option>
+                            {% for value, label in department_choices %}
+                                <option value="{{ value }}"{% if selected_department == value %} selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                        <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+                    </div>
+                </div>
+
+                <div class="filter-field">
+                    <label for="specialty">Специальность (ФГОС)</label>
+                    <div class="select-field">
+                        <select name="specialty" id="specialty">
+                            <option value="">Все специальности КМПО</option>
+                            {% for group_label, items in specialty_groups %}
+                                <optgroup label="{{ group_label }}">
+                                    {% for value, label in items %}
+                                        <option value="{{ value }}"{% if selected_specialty == value %} selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </optgroup>
+                            {% endfor %}
+                        </select>
+                        <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+                    </div>
+                </div>
+
+                <div class="filter-field">
+                    <label for="source">Источник</label>
+                    <div class="select-field">
+                        <select name="source" id="source">
+                            <option value="">Все сайты и колледж</option>
+                            {% for value, label in source_choices %}
+                                <option value="{{ value }}"{% if selected_source == value %} selected{% endif %}>{{ label }}</option>
                             {% endfor %}
                         </select>
                         <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
@@ -90,25 +116,12 @@
                 </div>
 
                 <div class="filter-field">
-                    <label for="course">Ваш курс</label>
+                    <label for="work_format">Формат работы</label>
                     <div class="select-field">
-                        <select name="course" id="course">
-                            <option value="">Любой курс</option>
-                            {% for value, label in course_choices %}
-                                <option value="{{ value }}"{% if selected_course == value %} selected{% endif %}>{{ label }}</option>
-                            {% endfor %}
-                        </select>
-                        <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
-                    </div>
-                </div>
-
-                <div class="filter-field">
-                    <label for="direction">Направление</label>
-                    <div class="select-field">
-                        <select name="direction" id="direction">
-                            <option value="">Любое</option>
-                            {% for value, label in direction_choices %}
-                                <option value="{{ value }}"{% if selected_direction == value %} selected{% endif %}>{{ label }}</option>
+                        <select name="work_format" id="work_format">
+                            <option value="">Любой формат</option>
+                            {% for value, label in format_choices %}
+                                <option value="{{ value }}"{% if selected_work_format == value %} selected{% endif %}>{{ label }}</option>
                             {% endfor %}
                         </select>
                         <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
@@ -122,25 +135,12 @@
                     </summary>
                     <div class="extra-filter-fields">
                         <div class="filter-field">
-                            <label for="practice">Производственная практика</label>
+                            <label for="practice">Практика КМПО</label>
                             <div class="select-field">
                                 <select name="practice" id="practice">
                                     <option value="">Любые стажировки</option>
+                                    <option value="verified"{% if selected_practice == 'verified' %} selected{% endif %}>Подтверждено колледжем</option>
                                     <option value="any"{% if selected_practice == 'any' %} selected{% endif %}>Подходит для практики</option>
-                                    <option value="verified"{% if selected_practice == 'verified' %} selected{% endif %}>Подтверждено учебным заведением</option>
-                                </select>
-                                <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
-                            </div>
-                        </div>
-
-                        <div class="filter-field">
-                            <label for="entry_level">Уровень подготовки</label>
-                            <div class="select-field">
-                                <select name="entry_level" id="entry_level">
-                                    <option value="">Любой уровень</option>
-                                    {% for value, label in entry_level_choices %}
-                                        <option value="{{ value }}"{% if selected_entry_level == value %} selected{% endif %}>{{ label }}</option>
-                                    {% endfor %}
                                 </select>
                                 <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
                             </div>
@@ -160,12 +160,12 @@
                         </div>
 
                         <div class="filter-field">
-                            <label for="work_format">Формат работы</label>
+                            <label for="course">Ваш курс</label>
                             <div class="select-field">
-                                <select name="work_format" id="work_format">
-                                    <option value="">Любой формат</option>
-                                    {% for value, label in format_choices %}
-                                        <option value="{{ value }}"{% if selected_work_format == value %} selected{% endif %}>{{ label }}</option>
+                                <select name="course" id="course">
+                                    <option value="">Любой курс</option>
+                                    {% for value, label in course_choices %}
+                                        <option value="{{ value }}"{% if selected_course == value %} selected{% endif %}>{{ label }}</option>
                                     {% endfor %}
                                 </select>
                                 <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
@@ -197,18 +197,31 @@
                 </ul>
             {% endif %}
 
+            <nav class="department-chips" aria-label="Отделения КМПО РАНХиГС">
+                <a class="dept-chip{% if not selected_department and not selected_specialty %} is-active{% endif %}"
+                   href="?{% if department_base_query %}{{ department_base_query }}{% endif %}">Все отделения</a>
+                {% for dept_code, dept_label in department_choices %}
+                    <a class="dept-chip{% if selected_department == dept_code %} is-active{% endif %}"
+                       href="?{% if department_base_query %}{{ department_base_query }}&amp;{% endif %}department={{ dept_code }}">{{ dept_label }}</a>
+                {% endfor %}
+                {% if preferred_specialty %}
+                    <a class="dept-chip dept-chip-mine{% if selected_specialty == preferred_specialty %} is-active{% endif %}"
+                       href="?{% if department_base_query %}{{ department_base_query }}&amp;{% endif %}specialty={{ preferred_specialty }}">Моя специальность ({{ preferred_specialty }})</a>
+                {% endif %}
+            </nav>
+
             <div class="results-heading">
                 <div>
-                    <h1 id="catalog-title">Объявления</h1>
-                    <span>Найдено {{ total_found }}</span>
+                    <h1 id="catalog-title">Стажировки для студентов КМПО</h1>
+                    <span>Найдено {{ total_found }} · Только для студентов колледжа (СПО), вакансии с требованием вуза отсеиваются</span>
                 </div>
                 <div class="sort-bar" aria-label="Сортировка">
                     <a class="sort-link{% if selected_sort == 'newest' %} is-active{% endif %}"
                        href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}sort=newest">Сначала новые</a>
                     <a class="sort-link{% if selected_sort == 'salary' %} is-active{% endif %}"
                        href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}sort=salary">По зарплате</a>
-                    <a class="sort-link{% if selected_sort == 'practice' %} is-active{% endif %}"
-                       href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}sort=practice">Для практики</a>
+                    <a class="sort-link{% if selected_sort == 'college' %} is-active{% endif %}"
+                       href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}sort=college">От колледжа</a>
                 </div>
             </div>
 
@@ -216,29 +229,28 @@
                 {% for internship in internships %}
                     <article class="internship-card" aria-labelledby="internship-{{ internship.id }}">
                         <div class="card-heading">
-                            <span class="company-mark material-symbols-outlined" aria-hidden="true">business_center</span>
+                            <span class="company-mark material-symbols-outlined" aria-hidden="true">{% if internship.origin == 'college' %}school{% else %}business_center{% endif %}</span>
                             <div class="card-title">
                                 <div class="card-title-row">
                                     <h3 id="internship-{{ internship.id }}">
                                         <a href="{% url 'internship_detail' internship.id %}">{{ internship.title }}</a>
                                     </h3>
-                                    {% if internship.id in recommended_internship_ids %}
-                                        <span class="match-badge">Подходит вам</span>
+                                    {% if preferred_specialty and internship.specialty == preferred_specialty %}
+                                        <span class="match-badge">Ваша специальность</span>
                                     {% endif %}
                                 </div>
                                 <p class="card-company">
-                                    {{ internship.company }}
-                                    {% if internship.company_profile.is_verified %}
-                                        <span class="verified-badge" title="Проверенный работодатель">
-                                            <span class="material-symbols-outlined" aria-hidden="true">verified</span>
-                                        </span>
-                                    {% endif %}
+                                    {{ internship.company_name }}
+                                    <span class="source-pill{% if internship.origin == 'college' %} is-college{% endif %}">
+                                        <span class="material-symbols-outlined" aria-hidden="true">{% if internship.origin == 'college' %}verified{% else %}public{% endif %}</span>
+                                        {{ internship.source_name }}
+                                    </span>
                                 </p>
                             </div>
                             <div class="card-heading-right">
                                 <p class="card-salary">
-                                    <span class="salary-label">Зарплата</span>
-                                    <strong>{% if internship.salary %}{{ internship.salary|floatformat:"0g" }}&nbsp;₽{% else %}Без оплаты{% endif %}</strong>
+                                    <span class="salary-label">Оплата</span>
+                                    <strong>{{ internship.salary_display }}</strong>
                                 </p>
                                 {% if user.is_authenticated and user.role == 'applicant' %}
                                     <form method="post" action="{% url 'toggle_saved_internship' internship.id %}">
@@ -257,61 +269,65 @@
 
                         <dl class="card-facts">
                             <div class="fact fact-direction">
-                                <dt class="visually-hidden">Направление</dt>
-                                <dd>{{ internship.get_direction_display }}</dd>
+                                <dt class="visually-hidden">Специальность КМПО</dt>
+                                <dd>{{ internship.get_specialty_display }}</dd>
                             </div>
-                            {% if internship.language and internship.language != internship.direction %}
-                                <div class="fact">
-                                    <dt class="visually-hidden">Язык программирования</dt>
-                                    <dd>{{ internship.get_language_display }}</dd>
-                                </div>
-                            {% endif %}
                             {% if internship.minimum_course %}
                                 <div class="fact">
                                     <dt class="visually-hidden">Курс обучения</dt>
                                     <dd><span class="material-symbols-outlined" aria-hidden="true">school</span>От {{ internship.minimum_course }}-го курса</dd>
                                 </div>
                             {% endif %}
-                            <div class="fact">
-                                <dt class="visually-hidden">Уровень</dt>
-                                <dd>{{ internship.get_entry_level_display }}</dd>
-                            </div>
-                            <div class="fact">
-                                <dt class="visually-hidden">Город</dt>
-                                <dd><span class="material-symbols-outlined" aria-hidden="true">location_on</span>{{ internship.city|default:"Город не указан" }}</dd>
-                            </div>
-                            <div class="fact">
-                                <dt class="visually-hidden">Формат работы</dt>
-                                <dd><span class="material-symbols-outlined" aria-hidden="true">laptop_chromebook</span>{{ internship.get_work_format_display }}</dd>
-                            </div>
-                            <div class="fact">
-                                <dt class="visually-hidden">График работы</dt>
-                                <dd><span class="material-symbols-outlined" aria-hidden="true">schedule</span>{{ internship.get_schedule_display }}</dd>
-                            </div>
-                            <div class="fact">
-                                <dt class="visually-hidden">Продолжительность</dt>
-                                <dd><span class="material-symbols-outlined" aria-hidden="true">calendar_month</span>{{ internship.get_duration_display }}</dd>
-                            </div>
+                            {% if internship.city %}
+                                <div class="fact">
+                                    <dt class="visually-hidden">Город</dt>
+                                    <dd><span class="material-symbols-outlined" aria-hidden="true">location_on</span>{{ internship.city }}</dd>
+                                </div>
+                            {% endif %}
+                            {% if internship.work_format %}
+                                <div class="fact">
+                                    <dt class="visually-hidden">Формат работы</dt>
+                                    <dd><span class="material-symbols-outlined" aria-hidden="true">laptop_chromebook</span>{{ internship.get_work_format_display }}</dd>
+                                </div>
+                            {% endif %}
+                            {% if internship.schedule %}
+                                <div class="fact">
+                                    <dt class="visually-hidden">График работы</dt>
+                                    <dd><span class="material-symbols-outlined" aria-hidden="true">schedule</span>{{ internship.get_schedule_display }}</dd>
+                                </div>
+                            {% endif %}
+                            {% if internship.duration %}
+                                <div class="fact">
+                                    <dt class="visually-hidden">Продолжительность</dt>
+                                    <dd><span class="material-symbols-outlined" aria-hidden="true">calendar_month</span>{{ internship.get_duration_display }}</dd>
+                                </div>
+                            {% endif %}
                         </dl>
 
                         {% if internship.skills_list %}
-                            <ul class="skill-tags" aria-label="Стек технологий">
+                            <ul class="skill-tags" aria-label="Навыки">
                                 {% for skill in internship.skills_list|slice:":5" %}
                                     <li class="skill-tag">{{ skill }}</li>
                                 {% endfor %}
                             </ul>
                         {% endif %}
 
-                        <div class="card-details">
-                            <div>
-                                <h4>Требования</h4>
-                                <p class="clamp-text">{{ internship.requirements }}</p>
+                        {% if internship.requirements or internship.conditions %}
+                            <div class="card-details">
+                                {% if internship.requirements %}
+                                    <div>
+                                        <h4>Требования</h4>
+                                        <p class="clamp-text">{{ internship.requirements }}</p>
+                                    </div>
+                                {% endif %}
+                                {% if internship.conditions %}
+                                    <div>
+                                        <h4>Условия и описание</h4>
+                                        <p class="clamp-text">{{ internship.conditions }}</p>
+                                    </div>
+                                {% endif %}
                             </div>
-                            <div>
-                                <h4>Условия стажировки</h4>
-                                <p class="clamp-text">{{ internship.conditions }}</p>
-                            </div>
-                        </div>
+                        {% endif %}
 
                         <div class="card-footer">
                             {% if internship.practice_available and internship.practice_status == 'approved' %}
@@ -327,16 +343,14 @@
                             {% endif %}
                             <div class="card-footer-actions">
                                 <a class="button button-outline" href="{% url 'internship_detail' internship.id %}">Подробнее</a>
-                                {% if user.is_authenticated and user.role == 'applicant' %}
-                                    {% if internship.id in applied_internship_ids %}
-                                        <a class="button button-outline applied-badge" href="{% url 'my_applications' %}">Вы откликнулись</a>
-                                    {% else %}
-                                        <form method="post" action="{% url 'apply_internship' internship.id %}">
-                                            {% csrf_token %}
-                                            {% if request.GET %}<input type="hidden" name="next" value="{{ request.get_full_path }}">{% endif %}
-                                            <button class="button button-primary" type="submit">Откликнуться</button>
-                                        </form>
-                                    {% endif %}
+                                {% if internship.has_external_url %}
+                                    <a class="button button-primary external-apply-btn"
+                                       href="{% url 'go_to_source' internship.id %}"
+                                       target="_blank"
+                                       rel="noopener noreferrer">
+                                        Откликнуться на {{ internship.source_name }}
+                                        <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>
+                                    </a>
                                 {% endif %}
                             </div>
                         </div>
@@ -349,7 +363,7 @@
                             <p>Попробуйте изменить запрос или фильтры.</p>
                         {% else %}
                             <h3>Пока стажировок нет</h3>
-                            <p>Загляни сюда позже!</p>
+                            <p>Запустите автопарсинг в кабинете колледжа или загляните сюда позже!</p>
                         {% endif %}
                     </div>
                 {% endfor %}
