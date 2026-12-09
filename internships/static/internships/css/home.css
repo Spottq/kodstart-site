@@ -766,8 +766,8 @@ html:has(.city-dialog[open]) {
 }
 
 .internship-card {
-    display: grid;
-    align-content: start;
+    display: flex;
+    flex-direction: column;
     gap: 1.125rem;
     padding: clamp(1rem, 2.2vw, 1.75rem);
     overflow-wrap: anywhere;
@@ -879,6 +879,7 @@ html:has(.city-dialog[open]) {
     flex-wrap: wrap;
     align-items: center;
     gap: .75rem;
+    margin-top: auto;
 }
 
 .practice-label {

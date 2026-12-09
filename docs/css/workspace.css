@@ -426,6 +426,11 @@
     justify-content: space-between;
 }
 
+.workspace-card-heading > div:first-child {
+    flex: 1 1 16rem;
+    min-width: 0;
+}
+
 .workspace-card-actions,
 .form-actions {
     padding-top: .875rem;
@@ -847,10 +852,19 @@
     font-weight: 650;
 }
 
+.detail-main .workspace-card-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: .75rem 1.25rem;
+}
+
 .detail-salary {
     display: grid;
+    gap: .125rem;
     margin: 0;
     text-align: right;
+    white-space: nowrap;
 }
 
 .detail-salary span {
@@ -926,12 +940,14 @@
 @media (width < 840px) {
     .detail-layout,
     .decision-grid,
-    .workspace-stats-4 {
+    .workspace-stats-4,
+    .detail-main .workspace-card-heading {
         grid-template-columns: minmax(0, 1fr);
     }
 
     .detail-salary {
         text-align: left;
+        white-space: normal;
     }
 }
 
