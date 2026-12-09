@@ -74,7 +74,11 @@ class TrudvsemParser(BaseParser):
             company_name=company_name,
             city=city,
             work_format=normalize_work_format(raw.get('workPlaceType')),
-            schedule=normalize_schedule(raw.get('schedule')),
+            schedule=(
+                normalize_schedule(raw.get('schedule'))
+                or normalize_schedule(raw.get('busy_type'))
+                or normalize_schedule(duty)
+            ),
             salary=salary_from,
             salary_to=salary_to,
             salary_text=salary_text,

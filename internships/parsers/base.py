@@ -70,6 +70,84 @@ def clean_text(raw: str | None) -> str:
     return text.strip()
 
 
+def html_to_text(raw: str | None) -> str:
+    if not raw:
+        return ''
+    text = html.unescape(str(raw))
+    text = re.sub(r'<li[^>]*>', '\n• ', text, flags=re.IGNORECASE)
+    text = re.sub(r'(?:</li>|</p>|</div>|</h[1-6]>|<br\s*/?>)', '\n', text, flags=re.IGNORECASE)
+    text = re.sub(r'<[^>]+>', ' ', text)
+    lines = [re.sub(r'[ \t\r\f\v]+', ' ', ln).strip() for ln in text.splitlines()]
+    cleaned = '\n'.join(lines)
+    cleaned = re.sub(r'\n{3,}', '\n\n', cleaned)
+    return cleaned.strip()
+
+
+_REQ_SECTION_MARKERS = (
+    'требования',
+    'мы ждём',
+    'мы ждем',
+    'ожидаем',
+    'что нужно',
+    'ты нам подходишь',
+    'от тебя',
+    'наши ожидания',
+    'кому подойдёт',
+    'кому подойдет',
+)
+
+_COND_SECTION_MARKERS = (
+    'условия',
+    'мы предлагаем',
+    'что мы предлагаем',
+    'предлагаем',
+    'обязанности',
+    'чем предстоит',
+    'задачи',
+    'что предстоит',
+    'о компании',
+    'о стажировке',
+)
+
+
+def split_requirements_and_conditions(text: str) -> tuple[str, str]:
+    cleaned = (text or '').strip()
+    if not cleaned:
+        return '', ''
+    req_lines: list[str] = []
+    cond_lines: list[str] = []
+    section = 'cond'
+    found_req = False
+
+    for raw_line in cleaned.splitlines():
+        line = raw_line.strip()
+        if not line:
+            target = req_lines if section == 'req' else cond_lines
+            if target and target[-1] != '':
+                target.append('')
+            continue
+
+        low = line.lower().rstrip(':').strip()
+        if len(low) <= 64 and not line.startswith('•'):
+            if any(low.startswith(m) for m in _REQ_SECTION_MARKERS):
+                section = 'req'
+                found_req = True
+                req_lines.append(line)
+                continue
+            if any(low.startswith(m) for m in _COND_SECTION_MARKERS):
+                section = 'cond'
+                cond_lines.append(line)
+                continue
+
+        (req_lines if section == 'req' else cond_lines).append(line)
+
+    if not found_req:
+        return '', cleaned[:3500]
+    req_text = '\n'.join(req_lines).strip()[:2500]
+    cond_text = '\n'.join(cond_lines).strip()[:3500]
+    return req_text, cond_text
+
+
 def normalize_city(raw: str | None) -> str:
     text = clean_text(raw)
     if not text:
@@ -107,13 +185,49 @@ def normalize_work_format(raw: str | dict | None, is_remote: bool = False) -> st
     return ''
 
 
+_SHIFT_RE = re.compile(r'\b(?:2/2|3/3|4/2|4/3|3/2|6/1)\b')
+
+
 def normalize_schedule(raw: str | dict | None) -> str:
     text = _coerce_text(raw).lower()
-    if 'гибк' in text or 'свобод' in text or 'flexible' in text:
+    if not text:
+        return ''
+    if any(t in text for t in ('гибк', 'свобод', 'flexible', 'подстроим под уч', 'совмещать с уч')):
         return 'flexible'
-    if 'неполн' in text or 'частич' in text or 'part' in text or 'совмещ' in text:
+    shift_tokens = (
+        'сменн',
+        'shift',
+        'сутки',
+        'вахт',
+        'two_on_two_off',
+        'four_on_two_off',
+        'three_on_three_off',
+        'six_on_one_off',
+        'four_on_three_off',
+        'three_on_two_off',
+    )
+    if any(t in text for t in shift_tokens) or _SHIFT_RE.search(text):
+        return 'shift'
+    part_tokens = (
+        'неполн',
+        'частич',
+        'part',
+        'совмещ',
+        'полдня',
+        'по выходным',
+        'weekend',
+        'hours_4',
+        'hours_6',
+        '20 час',
+        '20–30',
+        '20-30',
+        '30 час',
+        '4 часа в день',
+        'от 20 ч',
+    )
+    if any(t in text for t in part_tokens):
         return 'part_time'
-    if 'полн' in text or 'full' in text or '5/2' in text:
+    if any(t in text for t in ('полн', 'full', '5/2', 'five_on_two_off', '40 час')):
         return 'full_time'
     return ''
 

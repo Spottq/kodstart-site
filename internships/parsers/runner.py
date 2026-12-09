@@ -9,7 +9,7 @@ from internships.models import Internship, ParseRun
 from internships.specialties import classify_internship
 from users.models import sync_skills
 
-from .base import BaseParser, ParsedInternship, clean_text, sanitize_title_and_salary
+from .base import BaseParser, ParsedInternship, clean_text, normalize_schedule, normalize_work_format, sanitize_title_and_salary
 from .changellenge import ChangellengeParser
 from .extra_sources import KNOWN_SOURCES
 from .fut import FutureTodayParser
@@ -83,6 +83,10 @@ def run_parsers(
                     item.title, item.salary, item.salary_to, item.salary_text
                 )
                 item.company_name = re.sub(r'\s+', ' ', clean_text(item.company_name)).strip()
+                if not item.schedule:
+                    item.schedule = normalize_schedule(f'{item.title} {item.conditions} {item.requirements}')
+                if not item.work_format:
+                    item.work_format = normalize_work_format(f'{item.title} {item.conditions}')
                 classified = classify_internship(
                     title=item.title,
                     description=f'{item.requirements}\n{item.conditions}',

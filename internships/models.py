@@ -46,6 +46,7 @@ class Internship(models.Model):
         ('full_time', 'Полный день'),
         ('part_time', 'Неполный день'),
         ('flexible', 'Гибкий график'),
+        ('shift', 'Сменный график'),
     ]
     ORIGIN_CHOICES = [
         ('parsed', 'Автопарсинг'),

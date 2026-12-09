@@ -3,6 +3,7 @@ from __future__ import annotations
 import html
 import json
 import re
+import time
 from urllib.parse import urlencode
 
 from lxml import html as lhtml
@@ -12,11 +13,13 @@ from .base import (
     BaseParser,
     ParsedInternship,
     clean_text,
+    html_to_text,
     normalize_city,
     normalize_schedule,
     normalize_work_format,
     parse_iso_datetime,
     parse_salary_text,
+    split_requirements_and_conditions,
 )
 
 
@@ -55,7 +58,77 @@ class HHParser(BaseParser):
             for item in self._extract_from_html(response.text):
                 if item.external_id not in items_by_id:
                     items_by_id[item.external_id] = item
-        return list(items_by_id.values())
+        items = list(items_by_id.values())
+        for idx, item in enumerate(items):
+            if idx:
+                time.sleep(0.1)
+            self._enrich_item(item)
+        return items
+
+    def _enrich_item(self, item: ParsedInternship) -> None:
+        if not item.source_url or '/vacancy/' not in item.source_url:
+            return
+        try:
+            response = self.get(item.source_url, timeout=10)
+        except requests.RequestException:
+            return
+        self._apply_detail_html(item, response.text)
+
+    def _apply_detail_html(self, item: ParsedInternship, html_text: str) -> None:
+        match = re.search(
+            r'<template[^>]*id=["\']HH-Lux-InitialState["\'][^>]*>(.*?)</template>',
+            html_text,
+            re.DOTALL,
+        )
+        if not match:
+            return
+        try:
+            state = json.loads(html.unescape(match.group(1)))
+        except (ValueError, TypeError):
+            return
+
+        v = ((state.get('vacancyView') or {}).get('vacancyFull') or {}).get('vacancy') or {}
+        if not isinstance(v, dict) or not v:
+            return
+
+        raw_skills = [
+            clean_text(s.get('name') if isinstance(s, dict) else s)
+            for s in (v.get('keySkills') or [])
+        ]
+        skills = [s for s in raw_skills if s]
+        if skills:
+            item.skills = skills[:10]
+
+        desc_text = html_to_text(v.get('description'))
+        if desc_text:
+            req_text, cond_text = split_requirements_and_conditions(desc_text)
+            if req_text:
+                item.requirements = req_text
+            if cond_text:
+                item.conditions = cond_text
+
+        wf = _parse_hh_work_format(v.get('workFormats') or v.get('workFormat'), v.get('@workSchedule'))
+        if wf:
+            item.work_format = wf
+
+        sched_code, human_label = _parse_hh_schedule(
+            v.get('workScheduleByDays'),
+            v.get('workingHours'),
+            v.get('@workSchedule'),
+            v.get('employmentForm'),
+            v.get('employment'),
+            fallback_text=desc_text,
+        )
+        if sched_code:
+            item.schedule = sched_code
+        if human_label and human_label.lower() not in item.conditions.lower():
+            prefix = f'График работы: {human_label}'
+            item.conditions = f'{prefix}\n\n{item.conditions}'.strip() if item.conditions else prefix
+
+        edu_obj = v.get('educationLevel')
+        edu_text = clean_text(edu_obj.get('name') if isinstance(edu_obj, dict) else edu_obj)
+        if edu_text and not item.education:
+            item.education = edu_text
 
     def _extract_from_html(self, html_text: str) -> list[ParsedInternship]:
 
@@ -174,52 +247,17 @@ class HHParser(BaseParser):
                 elif raw_to:
                     salary_text = f'до {int(raw_to):,} {cur_sym}{unit}'.replace(',', '\u00a0')
 
-        wf_tokens: list[str] = []
-        for entry in (v.get('workFormats') or v.get('workFormat') or []):
-            if isinstance(entry, dict):
-                if isinstance(entry.get('workFormatsElement'), list):
-                    wf_tokens.extend(str(x) for x in entry['workFormatsElement'])
-                elif entry.get('name'):
-                    wf_tokens.append(str(entry['name']))
-            else:
-                wf_tokens.append(str(entry))
-        if v.get('@workSchedule'):
-            wf_tokens.append(str(v['@workSchedule']))
-        wf_str = ' '.join(wf_tokens).upper()
-        if 'HYBRID' in wf_str or 'ГИБРИД' in wf_str:
-            work_format = 'hybrid'
-        elif 'REMOTE' in wf_str or 'УДАЛ' in wf_str:
-            work_format = 'remote'
-        elif 'ON_SITE' in wf_str or 'FIELD_WORK' in wf_str or 'ОФИС' in wf_str:
-            work_format = 'office'
-        else:
-            work_format = ''
-
-        sched_tokens: list[str] = []
-        for entry in (v.get('workScheduleByDays') or []):
-            if isinstance(entry, dict):
-                if isinstance(entry.get('workScheduleByDaysElement'), list):
-                    sched_tokens.extend(str(x) for x in entry['workScheduleByDaysElement'])
-                elif entry.get('name'):
-                    sched_tokens.append(str(entry['name']))
-            else:
-                sched_tokens.append(str(entry))
-        if v.get('@workSchedule'):
-            sched_tokens.append(str(v['@workSchedule']))
-        if v.get('employmentForm'):
-            sched_tokens.append(str(v['employmentForm']))
-        emp = v.get('employment')
-        if isinstance(emp, dict) and emp.get('@type'):
-            sched_tokens.append(str(emp['@type']))
-        sched_str = ' '.join(sched_tokens).upper()
-        if 'FLEXIBLE' in sched_str or 'ГИБК' in sched_str:
-            schedule = 'flexible'
-        elif 'PART' in sched_str or 'НЕПОЛН' in sched_str:
-            schedule = 'part_time'
-        elif 'FIVE_ON_TWO_OFF' in sched_str or 'FULL' in sched_str or 'FULLDAY' in sched_str:
-            schedule = 'full_time'
-        else:
-            schedule = ''
+        work_format = _parse_hh_work_format(
+            v.get('workFormats') or v.get('workFormat'),
+            v.get('@workSchedule'),
+        )
+        schedule, _ = _parse_hh_schedule(
+            v.get('workScheduleByDays'),
+            v.get('workingHours'),
+            v.get('@workSchedule'),
+            v.get('employmentForm'),
+            v.get('employment'),
+        )
 
         snippet = v.get('snippet') or {}
         requirements = clean_text(snippet.get('requirement'))
@@ -248,6 +286,112 @@ class HHParser(BaseParser):
             education=education,
             published_at=published_at,
         )
+
+
+def _flatten_hh_tokens(entries, elem_key: str) -> list[str]:
+    tokens: list[str] = []
+    for entry in (entries or []):
+        if isinstance(entry, dict):
+            if isinstance(entry.get(elem_key), list):
+                tokens.extend(str(x) for x in entry[elem_key])
+            elif entry.get('id'):
+                tokens.append(str(entry['id']))
+            elif entry.get('name'):
+                tokens.append(str(entry['name']))
+        else:
+            tokens.append(str(entry))
+    return tokens
+
+
+def _parse_hh_work_format(work_formats, work_schedule_attr=None) -> str:
+    tokens = _flatten_hh_tokens(work_formats, 'workFormatsElement')
+    if work_schedule_attr:
+        tokens.append(str(work_schedule_attr))
+    wf_str = ' '.join(tokens).upper()
+    if 'HYBRID' in wf_str or 'ГИБРИД' in wf_str:
+        return 'hybrid'
+    if 'REMOTE' in wf_str or 'УДАЛ' in wf_str:
+        return 'remote'
+    if 'ON_SITE' in wf_str or 'FIELD_WORK' in wf_str or 'ОФИС' in wf_str:
+        return 'office'
+    return ''
+
+
+_HH_SCHEDULE_MAP = {
+    'FOUR_ON_TWO_OFF': ('shift', '4/2'),
+    'TWO_ON_TWO_OFF': ('shift', '2/2'),
+    'THREE_ON_THREE_OFF': ('shift', '3/3'),
+    'FOUR_ON_THREE_OFF': ('shift', '4/3'),
+    'THREE_ON_TWO_OFF': ('shift', '3/2'),
+    'SIX_ON_ONE_OFF': ('shift', '6/1'),
+    'FIVE_ON_TWO_OFF': ('full_time', '5/2'),
+    'FLEXIBLE': ('flexible', 'Гибкий график'),
+    'WEEKEND': ('part_time', 'По выходным'),
+    'SHIFT': ('shift', 'Сменный график'),
+}
+
+_HH_HOURS_MAP = {
+    'HOURS_4': '4 ч/день',
+    'HOURS_6': '6 ч/день',
+    'HOURS_8': '8 ч/день',
+    'HOURS_10': '10 ч/день',
+    'HOURS_12': '12 ч/день',
+    'FLEXIBLE': 'гибкие часы',
+}
+
+
+def _parse_hh_schedule(
+    work_schedule_by_days,
+    working_hours=None,
+    work_schedule_attr=None,
+    employment_form=None,
+    employment_obj=None,
+    fallback_text: str = '',
+) -> tuple[str, str]:
+    day_tokens = [t.upper() for t in _flatten_hh_tokens(work_schedule_by_days, 'workScheduleByDaysElement')]
+    hour_tokens = [t.upper() for t in _flatten_hh_tokens(working_hours, 'workingHoursElement')]
+
+    schedule_code = ''
+    day_labels: list[str] = []
+    for tok in day_tokens:
+        mapped = _HH_SCHEDULE_MAP.get(tok)
+        if mapped:
+            if not schedule_code:
+                schedule_code = mapped[0]
+            if mapped[1] not in day_labels:
+                day_labels.append(mapped[1])
+
+    hour_labels: list[str] = []
+    for tok in hour_tokens:
+        lbl = _HH_HOURS_MAP.get(tok)
+        if lbl and lbl not in hour_labels:
+            hour_labels.append(lbl)
+
+    if any(t in ('HOURS_4', 'HOURS_6') for t in hour_tokens) and schedule_code in ('', 'full_time') and 'FIVE_ON_TWO_OFF' not in day_tokens:
+        schedule_code = 'part_time'
+
+    if not schedule_code:
+        extra_tokens: list[str] = []
+        if work_schedule_attr:
+            extra_tokens.append(str(work_schedule_attr))
+        if employment_form:
+            extra_tokens.append(str(employment_form))
+        if isinstance(employment_obj, dict) and employment_obj.get('@type'):
+            extra_tokens.append(str(employment_obj['@type']))
+        extra_str = ' '.join(extra_tokens).upper()
+        if 'FLEXIBLE' in extra_str:
+            schedule_code = 'flexible'
+        elif 'PART' in extra_str:
+            schedule_code = 'part_time'
+        elif 'FULL' in extra_str or 'FULLDAY' in extra_str:
+            schedule_code = 'full_time'
+
+    if not schedule_code and fallback_text:
+        schedule_code = normalize_schedule(fallback_text)
+
+    parts = day_labels + hour_labels
+    human_label = ' · '.join(parts)
+    return schedule_code, human_label
 
 
 def _parse_salary_range(text: str) -> tuple[int | None, int | None]:

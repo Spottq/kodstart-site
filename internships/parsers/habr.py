@@ -96,7 +96,7 @@ class HabrCareerParser(BaseParser):
             company_name=company_name,
             city=city,
             work_format=work_format,
-            schedule=normalize_schedule(raw.get('employment')),
+            schedule=normalize_schedule(raw.get('employment')) or normalize_schedule(' '.join(conditions_parts)),
             salary=salary_from,
             salary_to=salary_to,
             salary_text=salary_text,

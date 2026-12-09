@@ -617,3 +617,53 @@ class ParserSanitizationTests(TestCase):
         self.assertEqual(it.salary, 52000)
         self.assertEqual(it.salary_text, '')
         self.assertEqual(it.work_format, 'office')
+
+    def test_normalize_schedule_and_hh_detail_enrichment(self):
+        import html
+        import json
+        from .parsers.base import ParsedInternship, normalize_schedule
+        from .parsers.hh import HHParser
+
+        self.assertEqual(normalize_schedule('График 4/2'), 'shift')
+        self.assertEqual(normalize_schedule('Сменный график 2/2'), 'shift')
+        self.assertEqual(normalize_schedule('Гибкий график'), 'flexible')
+        self.assertEqual(normalize_schedule('Неполный день, 20 часов в неделю'), 'part_time')
+        self.assertEqual(normalize_schedule('Полный день 5/2'), 'full_time')
+
+        detail_state = {
+            'vacancyView': {
+                'vacancyFull': {
+                    'vacancy': {
+                        'description': (
+                            '<p>Стажировка в туризме</p>'
+                            '<p><strong>Требования:</strong></p>'
+                            '<ul><li>Грамотная речь</li><li>Желание учиться</li></ul>'
+                            '<p><strong>Условия:</strong></p>'
+                            '<ul><li>Офис в Москве</li><li>Еженедельные выплаты</li></ul>'
+                        ),
+                        'keySkills': ['Телефонные переговоры', 'Навыки продаж'],
+                        'workScheduleByDays': ['FOUR_ON_TWO_OFF'],
+                        'workingHours': ['HOURS_8'],
+                        'workFormats': ['ON_SITE'],
+                        'employmentForm': 'FULL',
+                    }
+                }
+            }
+        }
+        item = ParsedInternship(
+            external_id='139748761',
+            source_key='hh',
+            source_name='hh.ru',
+            source_url='https://hh.ru/vacancy/139748761',
+            title='Менеджер по туризму/стажер',
+            company_name='Travelsbaby',
+        )
+        html_doc = f'<template id="HH-Lux-InitialState">{html.escape(json.dumps(detail_state), quote=True)}</template>'
+        HHParser()._apply_detail_html(item, html_doc)
+
+        self.assertEqual(item.skills, ['Телефонные переговоры', 'Навыки продаж'])
+        self.assertEqual(item.schedule, 'shift')
+        self.assertEqual(item.work_format, 'office')
+        self.assertIn('Грамотная речь', item.requirements)
+        self.assertIn('График работы: 4/2 · 8 ч/день', item.conditions)
+        self.assertIn('Офис в Москве', item.conditions)

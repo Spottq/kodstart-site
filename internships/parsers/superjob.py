@@ -66,14 +66,18 @@ class SuperJobParser(BaseParser):
         else:
             work_format = normalize_work_format(place_title)
 
+        requirements = clean_text(raw.get('candidat'))
+        conditions = clean_text(raw.get('work'))
+
         type_title = clean_text((raw.get('type_of_work') or {}).get('title') if isinstance(raw.get('type_of_work'), dict) else '')
-        schedule = normalize_schedule(type_title)
+        schedule = (
+            normalize_schedule(type_title)
+            or normalize_schedule(conditions)
+            or normalize_schedule(requirements)
+        )
 
         edu_obj = raw.get('education') if isinstance(raw.get('education'), dict) else {}
         education = clean_text(edu_obj.get('title'))
-
-        requirements = clean_text(raw.get('candidat'))
-        conditions = clean_text(raw.get('work'))
 
         cat_parts: list[str] = []
         for cat in raw.get('catalogues') or []:

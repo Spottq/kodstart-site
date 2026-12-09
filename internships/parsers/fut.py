@@ -91,7 +91,7 @@ class FutureTodayParser(BaseParser):
             company_name=company_name,
             city=city,
             work_format=normalize_work_format(tags_text),
-            schedule=normalize_schedule(tags_text),
+            schedule=normalize_schedule(tags_text) or normalize_schedule(description),
             conditions=description,
             skills=tags[:6],
             raw_category=tags_text,
