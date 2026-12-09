@@ -1,6 +1,6 @@
 {% extends 'users/workspace_base.html' %}
 
-{% block title %}Кабинет колледжа — КМПО Стажировки{% endblock %}
+{% block title %}Кабинет колледжа — Стажировки{% endblock %}
 
 {% block content %}
     <section class="workspace-heading" aria-labelledby="college-title">
@@ -32,9 +32,6 @@
         <a class="funnel-tab{% if current_tab == 'parsed' %} is-active{% endif %}" href="?tab=parsed">
             Автопарсинг <span class="funnel-count">{{ parsed_count }}</span>
         </a>
-        <a class="funnel-tab{% if current_tab == 'practice_approved' %} is-active{% endif %}" href="?tab=practice_approved">
-            Для практики <span class="funnel-count">{{ practice_approved_count }}</span>
-        </a>
         <a class="funnel-tab{% if current_tab == 'unpublished' %} is-active{% endif %}" href="?tab=unpublished">
             Скрытые <span class="funnel-count">{{ unpublished_count }}</span>
         </a>
@@ -42,8 +39,7 @@
 
     <section class="workspace-list" aria-labelledby="college-list-title">
         <h2 id="college-list-title">
-            {% if current_tab == 'parsed' %}Спарсенные стажировки (отфильтрованы по специальностям КМПО)
-            {% elif current_tab == 'practice_approved' %}Подтверждённые для производственной практики
+            {% if current_tab == 'parsed' %}Спарсенные стажировки (отфильтрованы по специальностям)
             {% elif current_tab == 'unpublished' %}Скрытые из каталога
             {% else %}Стажировки, добавленные колледжем{% endif %}
         </h2>
@@ -66,23 +62,7 @@
                     <div><dt>Отделение</dt><dd>{{ internship.get_department_display }}</dd></div>
                     <div><dt>Оплата</dt><dd>{{ internship.salary_display }}</dd></div>
                     <div><dt>Переходов к отклику</dt><dd>{{ internship.clicks_count }}</dd></div>
-                    <div><dt>Статус практики</dt><dd>{{ internship.get_practice_status_display }}</dd></div>
                 </dl>
-
-                <form class="application-decision-form" method="post" action="{% url 'update_practice_status' internship.id %}">
-                    {% csrf_token %}
-                    <input type="hidden" name="tab" value="{{ current_tab }}">
-                    <div class="form-field">
-                        <label for="comment-{{ internship.pk }}">Комментарий по практике для студентов КМПО</label>
-                        <input type="text" id="comment-{{ internship.pk }}" name="comment"
-                               value="{{ internship.practice_comment }}"
-                               placeholder="Например: подходит для ПМ.02 по специальности 09.02.07">
-                    </div>
-                    <div class="workspace-card-actions">
-                        <button class="button button-primary" type="submit" name="status" value="approved">Подтвердить практику</button>
-                        <button class="button button-outline" type="submit" name="status" value="rejected">Отклонить практику</button>
-                    </div>
-                </form>
 
                 <div class="workspace-card-actions">
                     <a class="button button-outline" href="{% url 'edit_internship' internship.id %}">Редактировать</a>

@@ -18,7 +18,7 @@ from applications.models import Application, Notification
 from users.models import AuthToken, CollegeProfile, User, sync_skills
 
 from .forms import InternshipForm
-from .models import Internship, ParseRun, PracticeReview, SavedInternship
+from .models import Internship, ParseRun, SavedInternship
 from .parsers import KNOWN_SOURCES, run_parsers
 from .parsers.runner import SOURCE_NAMES
 from .specialties import (
@@ -193,9 +193,6 @@ def api_internships(request):
     work_format = request.GET.get('work_format', '')
     if work_format not in dict(Internship.FORMAT_CHOICES):
         work_format = ''
-    practice = request.GET.get('practice', '')
-    if practice not in ('any', 'verified'):
-        practice = ''
     paid_only = request.GET.get('paid') == '1'
     sort = request.GET.get('sort', 'newest')
     if sort not in ('newest', 'salary', 'college'):
@@ -227,10 +224,6 @@ def api_internships(request):
         internships = internships.filter(schedule=schedule)
     if work_format:
         internships = internships.filter(work_format=work_format)
-    if practice == 'any':
-        internships = internships.filter(practice_review__isnull=False).exclude(practice_review__status='rejected')
-    elif practice == 'verified':
-        internships = internships.filter(practice_review__status='approved')
     if paid_only:
         internships = internships.filter(Q(salary__gt=0) | Q(salary_to__gt=0))
 
@@ -240,7 +233,6 @@ def api_internships(request):
         internships = internships.annotate(
             college_priority=Case(
                 When(origin='college', then=Value(2)),
-                When(practice_review__status='approved', then=Value(1)),
                 default=Value(0),
                 output_field=IntegerField(),
             )
@@ -440,7 +432,7 @@ def api_auth_me(request):
         data = _json_body(request)
         specialty = (data.get('preferred_specialty') or '').strip()
         if specialty and specialty not in dict(SPECIALTY_CHOICES):
-            return JsonResponse({'error': 'Некорректный код специальности КМПО.'}, status=400)
+            return JsonResponse({'error': 'Некорректный код специальности.'}, status=400)
         if user.role == 'applicant':
             user.preferred_specialty = specialty
             user.save(update_fields=['preferred_specialty'])
@@ -544,7 +536,7 @@ def api_college_dashboard(request):
         return JsonResponse({'error': 'Кабинет доступен подтверждённому представителю колледжа.'}, status=403)
 
     tab = request.GET.get('tab', 'college')
-    if tab not in ('college', 'parsed', 'practice_approved', 'unpublished'):
+    if tab not in ('college', 'parsed', 'unpublished'):
         tab = 'college'
 
     base_qs = Internship.objects.select_related(
@@ -553,8 +545,6 @@ def api_college_dashboard(request):
 
     if tab == 'parsed':
         items_qs = base_qs.filter(origin='parsed', is_published=True)
-    elif tab == 'practice_approved':
-        items_qs = base_qs.filter(practice_review__status='approved', is_published=True)
     elif tab == 'unpublished':
         items_qs = base_qs.filter(is_published=False)
     else:
@@ -580,13 +570,12 @@ def api_college_dashboard(request):
     return JsonResponse({
         'tab': tab,
         'college_profile': {
-            'college_name': cp.college_name if cp else 'КМПО РАНХиГС',
+            'college_name': cp.college_name if cp else 'Колледж',
             'position': cp.position if cp else 'Администратор',
         },
         'counts': {
             'college': base_qs.filter(origin='college', is_published=True).count(),
             'parsed': base_qs.filter(origin='parsed', is_published=True).count(),
-            'practice_approved': base_qs.filter(practice_review__status='approved', is_published=True).count(),
             'unpublished': base_qs.filter(is_published=False).count(),
         },
         'items': [_serialize_internship(i) for i in items_qs.order_by('-created_at')[:50]],
@@ -606,7 +595,7 @@ def api_college_create_internship(request):
 
     data = _json_body(request)
     if not (data.get('source_name') or '').strip():
-        data['source_name'] = 'Колледж КМПО'
+        data['source_name'] = 'Колледж'
     form = InternshipForm(data)
     if not form.is_valid():
         return JsonResponse({'error': 'Проверьте заполнение полей.', 'fields': form.errors}, status=400)
@@ -653,8 +642,6 @@ def api_college_internship_detail(request, internship_id):
         'requirements': data.get('requirements', internship.requirements),
         'conditions': data.get('conditions', internship.conditions),
         'skills': data.get('skills', ', '.join(internship.skills_list())),
-        'practice_approved': data.get('practice_approved', internship.practice_status == 'approved'),
-        'practice_documents': data.get('practice_documents', internship.practice_documents),
     }
     form = InternshipForm(payload, instance=internship)
     if not form.is_valid():
@@ -664,32 +651,6 @@ def api_college_internship_detail(request, internship_id):
         obj.is_published = bool(data['is_published'])
         obj.save(update_fields=['is_published'])
     return JsonResponse({'item': _serialize_internship(obj, full=True)})
-
-
-@csrf_exempt
-@require_POST
-def api_college_practice(request, internship_id):
-    user = _get_api_user(request)
-    if not user:
-        return JsonResponse({'error': 'Требуется авторизация.'}, status=401)
-    if not _is_approved_college(user):
-        return JsonResponse({'error': 'Недостаточно прав.'}, status=403)
-
-    internship = get_object_or_404(Internship, pk=internship_id)
-    data = _json_body(request)
-    new_status = data.get('status')
-    if new_status not in ('approved', 'rejected'):
-        return JsonResponse({'error': 'Некорректный статус практики.'}, status=400)
-
-    comment = str(data.get('comment') or '').strip()
-    college_profile = CollegeProfile.objects.filter(user=user, status='approved').first()
-    review, _ = PracticeReview.objects.get_or_create(internship=internship)
-    review.status = new_status
-    review.comment = comment
-    if college_profile:
-        review.college = college_profile
-    review.save()
-    return JsonResponse({'item': _serialize_internship(internship, full=True)})
 
 
 @csrf_exempt

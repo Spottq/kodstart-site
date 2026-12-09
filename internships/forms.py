@@ -1,8 +1,8 @@
 from django import forms
 
-from users.models import CollegeProfile, sync_skills
+from users.models import sync_skills
 
-from .models import Internship, PracticeReview
+from .models import Internship
 from .specialties import SPECIALTY_GROUPS
 
 
@@ -14,19 +14,11 @@ class InternshipForm(forms.ModelForm):
         widget=forms.TextInput(attrs={'placeholder': 'Python, SQL, Excel, 1С'}),
     )
     city = forms.ChoiceField(label='Город', required=False)
-    practice_approved = forms.BooleanField(
-        label='Подтверждено для производственной практики КМПО',
-        required=False,
-    )
-    practice_documents = forms.BooleanField(
-        label='Оформляется договор и документы для практики',
-        required=False,
-    )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['specialty'].choices = [
-            ('', 'Выберите специальность КМПО'),
+            ('', 'Выберите специальность'),
             *SPECIALTY_GROUPS,
         ]
         city_choices = [('', 'Город не указан'), *Internship.CITY_CHOICES]
@@ -49,11 +41,9 @@ class InternshipForm(forms.ModelForm):
 
         if self.instance and self.instance.pk:
             self.initial.setdefault('skills', ', '.join(self.instance.skills_list()))
-            self.initial.setdefault('practice_approved', self.instance.practice_status == 'approved')
-            self.initial.setdefault('practice_documents', self.instance.practice_documents)
         else:
             self.initial.setdefault('city', 'Москва')
-            self.initial.setdefault('source_name', 'Колледж КМПО')
+            self.initial.setdefault('source_name', 'Колледж')
 
     class Meta:
         model = Internship
@@ -76,9 +66,9 @@ class InternshipForm(forms.ModelForm):
             'conditions',
         ]
         labels = {
-            'title': 'Название стажировки / практики',
+            'title': 'Название стажировки',
             'company_name': 'Компания / организация',
-            'specialty': 'Специальность КМПО РАНХиГС',
+            'specialty': 'Специальность',
             'source_url': 'Ссылка на сайт отклика (необязательно для вакансий от колледжа)',
             'source_name': 'Название источника',
             'minimum_course': 'Минимальный курс (1–4)',
@@ -108,33 +98,9 @@ class InternshipForm(forms.ModelForm):
             if college_user is not None:
                 internship.added_by = college_user
         if not internship.source_name:
-            internship.source_name = 'Колледж КМПО'
+            internship.source_name = 'Колледж'
 
         if commit:
             internship.save()
             sync_skills(internship.skills, self.cleaned_data.get('skills', ''))
-            practice_approved = self.cleaned_data.get('practice_approved', False)
-            practice_documents = self.cleaned_data.get('practice_documents', False)
-            existing_review = internship.practice_review_obj
-            college_profile = (
-                CollegeProfile.objects.filter(user=college_user, status='approved').first()
-                if college_user is not None
-                else None
-            )
-            if practice_approved:
-                if existing_review is None:
-                    PracticeReview.objects.create(
-                        internship=internship,
-                        college=college_profile,
-                        status='approved',
-                        documents_available=practice_documents,
-                    )
-                else:
-                    existing_review.status = 'approved'
-                    existing_review.documents_available = practice_documents
-                    if college_profile is not None:
-                        existing_review.college = college_profile
-                    existing_review.save()
-            elif existing_review is not None and not practice_documents:
-                existing_review.delete()
         return internship

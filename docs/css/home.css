@@ -306,7 +306,7 @@ button, input, select {
     cursor: pointer;
 }
 
-.select-field .material-symbols-outlined {
+.select-field > .material-symbols-outlined {
     position: absolute;
     top: 50%;
     right: .625rem;
@@ -605,15 +605,60 @@ html:has(.city-dialog[open]) {
     margin-top: .25rem;
 }
 
+/* Общий сброс для контролов, которые бывают и <a> (Django), и <button> (SPA):
+   браузерные стили <button> не должны проступать. */
+.filter-reset,
+.dept-chip,
+.sort-link,
+.funnel-tab {
+    appearance: none;
+    box-sizing: border-box;
+    margin: 0;
+    border: 1px solid var(--control-line);
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: 650;
+    line-height: 1.25;
+    text-align: center;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out;
+}
+
+:is(.dept-chip, .sort-link, .funnel-tab):hover {
+    border-color: var(--control-hover);
+    color: var(--ink);
+}
+
+:is(.filter-reset, .dept-chip, .sort-link, .funnel-tab):focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+}
+
+:is(.dept-chip, .sort-link, .funnel-tab):active {
+    background: var(--surface-muted);
+}
+
+:is(.dept-chip, .sort-link, .funnel-tab):is(.is-active, [aria-pressed="true"], [aria-current]),
+:is(.dept-chip, .sort-link, .funnel-tab):is(.is-active, [aria-pressed="true"], [aria-current]):hover {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+
 .filter-reset {
     display: grid;
     place-items: center;
+    width: 100%;
     min-height: 2.75rem;
+    padding: .5rem 1rem;
+    border-color: transparent;
     border-radius: .6875rem;
-    color: var(--muted);
+    background: transparent;
     font-size: .875rem;
     font-weight: 600;
-    text-decoration: none;
 }
 
 .filter-reset:hover {
@@ -621,6 +666,10 @@ html:has(.city-dialog[open]) {
     color: var(--ink);
     text-decoration: underline;
     text-underline-offset: .2em;
+}
+
+.filter-reset:active {
+    background: var(--line);
 }
 
 .internships {
@@ -1032,25 +1081,12 @@ html:has(.city-dialog[open]) {
 }
 
 .sort-link {
-    padding: .3125rem .6875rem;
-    border: 1px solid var(--control-line);
+    display: inline-flex;
+    align-items: center;
+    min-height: 2rem;
+    padding: .3125rem .75rem;
     border-radius: 999px;
-    background: var(--surface);
-    color: var(--muted);
     font-size: .8125rem;
-    font-weight: 650;
-    text-decoration: none;
-}
-
-.sort-link:hover {
-    border-color: var(--control-hover);
-    color: var(--ink);
-}
-
-.sort-link.is-active {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--accent-ink);
 }
 
 .card-title-row {
@@ -1071,8 +1107,10 @@ html:has(.city-dialog[open]) {
 
 .card-company {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: .25rem;
+    gap: .375rem .5rem;
+    min-width: 0;
 }
 
 .verified-badge {
@@ -1184,26 +1222,11 @@ html:has(.city-dialog[open]) {
 .dept-chip {
     display: inline-flex;
     align-items: center;
-    padding: .45rem .9rem;
-    border: 1px solid var(--line);
+    min-height: 2.375rem;
+    max-width: 100%;
+    padding: .4375rem .875rem;
     border-radius: 999px;
-    background: var(--surface);
-    color: var(--muted);
     font-size: .875rem;
-    font-weight: 600;
-    text-decoration: none;
-    transition: background-color .15s ease, color .15s ease, border-color .15s ease;
-}
-
-.dept-chip:hover {
-    border-color: var(--control-hover);
-    color: var(--ink);
-}
-
-.dept-chip.is-active {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--accent-ink);
 }
 
 .dept-chip-mine {
@@ -1214,19 +1237,22 @@ html:has(.city-dialog[open]) {
     display: inline-flex;
     align-items: center;
     gap: .25rem;
-    margin-left: .5rem;
-    padding: .15rem .55rem;
+    min-width: 0;
+    max-width: 100%;
+    padding: .125rem .5625rem;
     border: 1px solid var(--line);
     border-radius: 999px;
     background: var(--surface-muted);
     color: var(--muted);
-    font-size: .78rem;
+    font-size: .8125rem;
     font-weight: 600;
+    line-height: 1.35;
     vertical-align: middle;
+    overflow-wrap: anywhere;
 }
 
 .source-pill .material-symbols-outlined {
-    font-size: .95rem;
+    font-size: 1rem;
 }
 
 .source-pill.is-college {
@@ -1243,4 +1269,307 @@ html:has(.city-dialog[open]) {
 
 .external-apply-btn .material-symbols-outlined {
     font-size: 1.05rem;
+}
+
+/* === Компактная шапка на узких экранах: бренд переносится в 2 строки,
+   иконки чуть меньше — без наложений и горизонтального скролла === */
+.navbar .brand,
+.workspace-header .brand {
+    min-width: 0;
+}
+
+.account-nav {
+    flex: none;
+}
+
+@media (width < 520px) {
+    .navbar,
+    .workspace-header {
+        column-gap: .75rem;
+    }
+
+    .brand {
+        gap: .5rem;
+        font-size: 1.0625rem;
+        line-height: 1.1;
+        white-space: normal;
+    }
+
+    .brand-mark {
+        width: 2.5rem;
+        height: 2.5rem;
+        font-size: 1.375rem;
+    }
+
+    .account-nav {
+        gap: .375rem;
+    }
+
+    .account-nav .icon-link {
+        width: 2.5rem;
+        height: 2.5rem;
+    }
+}
+
+
+/* === Кастомные выпадающие фильтры и выбор городов в стиле сайта === */
+.select-field.is-enhanced {
+    position: relative;
+}
+
+.select-field.is-enhanced select {
+    display: none !important;
+}
+
+.select-field.is-enhanced > .material-symbols-outlined {
+    display: none;
+}
+
+.cselect-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    width: 100%;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: .5rem .6875rem;
+    border: 1px solid var(--control-line);
+    border-radius: .625rem;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.cselect-trigger:hover {
+    border-color: var(--control-hover);
+}
+
+.cselect-trigger[aria-expanded="true"] {
+    border-color: var(--focus);
+    box-shadow: inset 0 0 0 1px var(--focus);
+}
+
+.cselect-trigger-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cselect-trigger .material-symbols-outlined {
+    position: static;
+    top: auto;
+    right: auto;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    line-height: 1;
+    color: var(--green);
+    font-size: 1.25rem;
+    transform: none;
+    transition: transform .18s ease;
+}
+
+.cselect-trigger[aria-expanded="true"] .material-symbols-outlined {
+    transform: rotate(180deg);
+}
+
+.cselect-panel {
+    position: fixed;
+    z-index: 140;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    border: 1px solid var(--line);
+    border-radius: .95rem;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 14px 36px rgba(18, 24, 16, .18);
+    overflow: hidden;
+}
+
+[data-theme="dark"] .cselect-panel {
+    box-shadow: 0 18px 44px rgba(0, 0, 0, .52);
+}
+
+.cselect-search {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .5rem .75rem;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+}
+
+.cselect-search .material-symbols-outlined {
+    color: var(--green);
+    font-size: 1.125rem;
+}
+
+.cselect-search input {
+    flex: 1;
+    min-width: 0;
+    padding: .25rem 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: .875rem;
+}
+
+.cselect-search input::placeholder {
+    color: var(--muted);
+    opacity: 1;
+}
+
+.cselect-list {
+    display: grid;
+    align-content: start;
+    gap: .1875rem;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: .375rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--control-line) transparent;
+}
+
+.cselect-group-label {
+    padding: .55rem .65rem .25rem;
+    color: var(--green);
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .01em;
+}
+
+.cselect-group-label:not(:first-child) {
+    margin-top: .3rem;
+    padding-top: .65rem;
+    border-top: 1px solid var(--line);
+}
+
+.cselect-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .625rem;
+    width: 100%;
+    padding: .5rem .7rem;
+    border: 0;
+    border-radius: .6rem;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: .9rem;
+    line-height: 1.35;
+    text-align: left;
+    white-space: normal;
+    cursor: pointer;
+    transition: background-color .12s ease, color .12s ease;
+}
+
+.cselect-option:hover {
+    background: var(--surface-muted);
+}
+
+.cselect-option.is-selected {
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 650;
+}
+
+.cselect-check {
+    flex: none;
+    font-size: 1.05rem;
+}
+
+.cselect-city-option {
+    justify-content: flex-start;
+}
+
+.cselect-checkbox {
+    appearance: none;
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin: 0;
+    border: 1.5px solid var(--control-hover);
+    border-radius: .32rem;
+    background: var(--surface);
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+}
+
+.cselect-checkbox:checked {
+    border-color: var(--focus);
+    background: var(--focus);
+}
+
+.cselect-checkbox:checked::after {
+    content: "";
+    width: .35rem;
+    height: .6rem;
+    border: solid var(--surface);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg) translate(-.04rem, -.04rem);
+}
+
+.cselect-option[hidden],
+.cselect-group-label[hidden],
+.cselect-empty[hidden] {
+    display: none !important;
+}
+
+.cselect-empty {
+    padding: .75rem;
+    color: var(--muted);
+    font-size: .875rem;
+    text-align: center;
+}
+
+.cselect-footer {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    padding: .5rem .75rem;
+    border-top: 1px solid var(--line);
+    background: var(--surface-muted);
+    font-size: .8125rem;
+    color: var(--muted);
+}
+
+.cselect-clear-btn {
+    padding: .25rem .55rem;
+    border: 1px solid var(--control-line);
+    border-radius: .5rem;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: .8125rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.cselect-clear-btn:hover:not(:disabled) {
+    border-color: var(--control-hover);
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+
+.cselect-clear-btn:disabled {
+    opacity: .5;
+    cursor: default;
 }

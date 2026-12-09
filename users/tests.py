@@ -101,25 +101,6 @@ class AccountEntryTests(TestCase):
         profile.save(update_fields=['status'])
         self.assertRedirects(self.client.get(reverse('college_waiting')), reverse('college_dashboard'))
 
-    def test_college_can_update_practice_status_for_parsed_internship(self):
-        college_user = get_user_model().objects.get(username='college')
-        internship = Internship.objects.create(
-            title='Стажёр 1С',
-            company_name='Техно',
-            specialty='09.02.12',
-            origin='parsed',
-            source_key='hh',
-            source_name='hh.ru',
-            source_url='https://hh.ru/vacancy/123',
-        )
-        self.client.force_login(college_user)
-        url = reverse('update_practice_status', args=[internship.pk])
-        response = self.client.post(url, {'status': 'approved', 'comment': 'Подходит для ПМ.02', 'tab': 'parsed'})
-        self.assertRedirects(response, reverse('college_dashboard', query={'tab': 'parsed'}))
-        internship.refresh_from_db()
-        self.assertEqual(internship.practice_status, 'approved')
-        self.assertEqual(internship.practice_comment, 'Подходит для ПМ.02')
-
     def test_user_admin_inherits_base_user_admin_and_profile_shows_student_tabs(self):
         user_admin = admin.site._registry[get_user_model()]
         self.assertIsInstance(user_admin, BaseUserAdmin)

@@ -4,13 +4,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}КМПО Стажировки{% endblock %}</title>
+    <title>{% block title %}Стажировки{% endblock %}</title>
     <script src="{% static 'internships/js/theme.js' %}"></script>
+    <link rel="icon" href="data:,">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&amp;icon_names=add,apartment,bookmark,business_center,calendar_month,check_circle,close,code,content_copy,dark_mode,description,edit,expand_more,group,inbox,laptop_chromebook,light_mode,location_on,notifications,open_in_new,person,public,schedule,school,search,send,share,sync,verified,visibility,visibility_off&amp;display=block">
-    <link rel="stylesheet" href="{% static 'internships/css/home.css' %}?v=20261207-1">
-    <link rel="stylesheet" href="{% static 'users/css/workspace.css' %}?v=20261207-1">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&amp;icon_names=add,apartment,bookmark,business_center,calendar_month,close,code,content_copy,dark_mode,description,edit,expand_more,group,inbox,laptop_chromebook,light_mode,location_on,notifications,open_in_new,person,public,schedule,school,search,send,share,sync,verified,visibility,visibility_off&amp;display=block">
+    <link rel="stylesheet" href="{% static 'internships/css/home.css' %}?v=20261209-7">
+    <link rel="stylesheet" href="{% static 'users/css/workspace.css' %}?v=20261209-7">
     {% if user.is_authenticated %}
         {% include 'applications/notification_assets.html' %}
     {% endif %}
@@ -20,10 +21,9 @@
     <header class="workspace-header workspace-width">
         <a class="brand" href="{% url 'home' %}">
             <span class="brand-mark material-symbols-outlined" aria-hidden="true">school</span>
-            КМПО Стажировки
+            Стажировки
         </a>
         <nav class="account-nav" aria-label="Навигация по сайту">
-            <a class="catalog-link" href="{% url 'home' %}">Каталог</a>
             <button class="icon-link theme-toggle" type="button" aria-label="Тёмная тема"
                     aria-pressed="false" title="Тёмная тема" hidden>
                 <span class="theme-moon material-symbols-outlined" aria-hidden="true">dark_mode</span>

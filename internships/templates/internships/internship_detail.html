@@ -1,6 +1,6 @@
 {% extends 'users/workspace_base.html' %}
 
-{% block title %}{{ internship.title }} — {{ internship.company_name }} — КМПО Стажировки{% endblock %}
+{% block title %}{{ internship.title }} — {{ internship.company_name }} — Стажировки{% endblock %}
 
 {% block content %}
     <div class="detail-breadcrumbs">
@@ -85,30 +85,6 @@
                     </div>
                 {% endif %}
 
-                {% if internship.practice_available and internship.practice_status != 'rejected' %}
-                    <div class="practice-box">
-                        <div class="practice-box-title">
-                            <span class="material-symbols-outlined" aria-hidden="true">school</span>
-                            <strong>
-                                {% if internship.practice_status == 'approved' %}
-                                    Подтверждено колледжем для производственной практики
-                                {% else %}
-                                    Заявлено для производственной практики (на проверке)
-                                {% endif %}
-                            </strong>
-                        </div>
-                        {% if internship.reviewed_by_college %}
-                            <p>Проверено: <strong>{{ internship.reviewed_by_college.college_name }}</strong></p>
-                        {% endif %}
-                        {% if internship.practice_documents %}
-                            <p>Оформляется договор и отчётные документы для колледжа.</p>
-                        {% endif %}
-                        {% if internship.practice_comment %}
-                            <p>Комментарий колледжа: {{ internship.practice_comment }}</p>
-                        {% endif %}
-                    </div>
-                {% endif %}
-
                 {% if internship.requirements %}
                     <div class="detail-section">
                         <h2>Требования к студенту</h2>
@@ -148,8 +124,8 @@
                             {% endif %}
                         </div>
                     {% else %}
-                        <h2>Отклик через колледж КМПО</h2>
-                        <p class="muted-note">Эта стажировка добавлена представителем колледжа без внешней ссылки. Уточните порядок направления у куратора практики или по условиям выше.</p>
+                        <h2>Отклик через колледж</h2>
+                        <p class="muted-note">Эта стажировка добавлена представителем колледжа без внешней ссылки. Уточните порядок направления у представителя колледжа или по условиям выше.</p>
                     {% endif %}
                 </div>
             </article>
@@ -159,7 +135,7 @@
             <section class="surface-panel workspace-card">
                 <h2>О стажировке и источнике</h2>
                 <dl class="account-details">
-                    <div><dt>Отделение КМПО</dt><dd>{{ internship.get_department_display }}</dd></div>
+                    <div><dt>Отделение</dt><dd>{{ internship.get_department_display }}</dd></div>
                     <div><dt>Специальность</dt><dd>{{ internship.get_specialty_display }}</dd></div>
                     <div><dt>Источник</dt><dd>{{ internship.source_name }}</dd></div>
                     <div><dt>Происхождение</dt><dd>{{ internship.get_origin_display }}</dd></div>

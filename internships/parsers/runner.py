@@ -32,7 +32,7 @@ PARSER_CLASSES: tuple[type[BaseParser], ...] = (
 )
 
 SOURCE_NAMES = {src['key']: src['name'] for src in KNOWN_SOURCES}
-SOURCE_NAMES['college'] = 'Колледж КМПО'
+SOURCE_NAMES['college'] = 'Колледж'
 
 
 def get_active_parsers(source_keys: list[str] | tuple[str, ...] | None = None) -> list[BaseParser]:

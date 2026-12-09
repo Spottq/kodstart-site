@@ -14,7 +14,6 @@
             source: '',
             cities: [],
             work_format: '',
-            practice: '',
             schedule: '',
             course: '',
             paid: false,
@@ -101,21 +100,10 @@
         const user = state.user;
         const route = parseRoute();
 
-        headerEl.innerHTML = `
-            <a class="brand" href="#/">
-                <span class="brand-mark material-symbols-outlined" aria-hidden="true">school</span>
-                КМПО Стажировки
-            </a>
-            <div class="navbar-tools">
-                ${route.name === 'home' ? `
-                    <form class="catalog-search" id="top-search-form" role="search">
-                        <span class="search-icon material-symbols-outlined" aria-hidden="true">search</span>
-                        <input type="search" id="catalog-query" placeholder="Название, компания, навык или код (09.02.07, Python, 1С…)" value="${esc(state.filters.q)}">
-                        <button class="button button-primary search-submit" type="submit">Найти</button>
-                    </form>
-                ` : '<div class="catalog-search-spacer"><a class="catalog-link" href="#/">← В каталог</a></div>'}
-                <nav class="account-nav" aria-label="Аккаунт">
-                    <button class="icon-link theme-toggle" type="button" id="theme-toggle-btn" title="${isDark ? 'Светлая тема' : 'Тёмная тема'}">
+        const isHome = route.name === 'home';
+        const accountNav = `
+                <nav class="account-nav" aria-label="${isHome ? 'Аккаунт' : 'Навигация по сайту'}">
+                    <button class="icon-link theme-toggle" type="button" id="theme-toggle-btn" title="${isDark ? 'Светлая тема' : 'Тёмная тема'}" aria-label="${isDark ? 'Светлая тема' : 'Тёмная тема'}">
                         ${icon(isDark ? 'light_mode' : 'dark_mode')}
                     </button>
                     ${user && user.role === 'applicant' ? `
@@ -124,11 +112,29 @@
                     ${user && (user.role === 'college' || user.is_superuser) ? `
                         <a class="icon-link" href="#/college" title="Кабинет колледжа" aria-label="Кабинет колледжа">${icon('school')}</a>
                     ` : ''}
-                    <a class="icon-link profile-link" href="${user ? '#/profile' : '#/login'}" title="${user ? 'Мой профиль' : 'Войти'}">
+                    <a class="icon-link profile-link" href="${user ? '#/profile' : '#/login'}" title="${user ? 'Мой профиль' : 'Войти'}" aria-label="${user ? 'Мой профиль' : 'Войти'}">
                         ${icon('person')}
                     </a>
-                </nav>
-            </div>
+                </nav>`;
+
+        // Каталог использует сетку «сайдбар + контент», внутренние страницы — простую шапку как в Django (workspace_base.html)
+        headerEl.className = isHome ? 'page-grid navbar' : 'workspace-header workspace-width';
+        headerEl.innerHTML = `
+            <a class="brand" href="#/">
+                <span class="brand-mark material-symbols-outlined" aria-hidden="true">school</span>
+                Стажировки
+            </a>
+            ${isHome ? `
+                <div class="navbar-tools">
+                    <form class="catalog-search" id="top-search-form" role="search">
+                        <span class="search-icon material-symbols-outlined" aria-hidden="true">search</span>
+                        <label class="visually-hidden" for="catalog-query">Название, компания, навык или код специальности</label>
+                        <input type="search" id="catalog-query" placeholder="Название, компания, навык или код (09.02.07, Python, 1С…)" value="${esc(state.filters.q)}">
+                        <button class="button button-primary search-submit" type="submit">Найти</button>
+                    </form>
+                    ${accountNav}
+                </div>
+            ` : accountNav}
         `;
 
         document.getElementById('theme-toggle-btn')?.addEventListener('click', toggleTheme);
@@ -166,7 +172,6 @@
         if (f.source) p.set('source', f.source);
         f.cities.forEach((c) => p.append('city', c));
         if (f.work_format) p.set('work_format', f.work_format);
-        if (f.practice) p.set('practice', f.practice);
         if (f.schedule) p.set('schedule', f.schedule);
         if (f.course) p.set('course', f.course);
         if (f.paid) p.set('paid', '1');
@@ -244,9 +249,6 @@
                 ` : ''}
 
                 <div class="card-footer">
-                    ${item.practice_available && item.practice_status === 'approved' ? `
-                        <p class="practice-label">${icon('check_circle')}Подходит для практики · подтверждено${item.reviewed_by_college ? ` (${esc(item.reviewed_by_college)})` : ''}</p>
-                    ` : ''}
                     <div class="card-footer-actions">
                         <a class="button button-outline" href="#/internship/${item.id}">Подробнее</a>
                         ${safeUrl ? `
@@ -278,7 +280,7 @@
         const f = state.filters;
         const data = state.catalog;
         const savedSet = new Set(data.saved_ids || []);
-        const hasExtra = Boolean(f.practice || f.schedule || f.course || f.paid);
+        const hasExtra = Boolean(f.schedule || f.course || f.paid);
         const cityLabel = f.cities.length > 1 ? `Выбрано ${f.cities.length}` : (f.cities[0] || 'Все города');
 
         rootEl.innerHTML = `
@@ -287,7 +289,7 @@
                     <h2 class="filters-title" id="filters-title">${icon('tune')} Фильтры</h2>
                     <form class="filters-form" id="catalog-filters">
                         <div class="filter-field">
-                            <label for="f-department">Отделение КМПО</label>
+                            <label for="f-department">Отделение</label>
                             <div class="select-field">
                                 <select id="f-department">
                                     <option value="">Все отделения</option>
@@ -301,7 +303,7 @@
                             <label for="f-specialty">Специальность (ФГОС)</label>
                             <div class="select-field">
                                 <select id="f-specialty">
-                                    <option value="">Все специальности КМПО</option>
+                                    <option value="">Все специальности</option>
                                     ${m.specialty_groups.map((g) => `
                                         <optgroup label="${esc(g.label)}">
                                             ${g.items.map((sp) => `<option value="${esc(sp.value)}" ${f.specialty === sp.value ? 'selected' : ''}>${esc(sp.label)}</option>`).join('')}
@@ -323,10 +325,10 @@
                             </div>
                         </div>
 
-                        <div class="filter-field">
+                        <div class="filter-field city-dropdown-field">
                             <span class="filter-label">Города</span>
-                            <button type="button" class="city-trigger" id="open-city-dialog">
-                                <span>${esc(cityLabel)}</span>
+                            <button type="button" class="cselect-trigger" aria-haspopup="listbox" aria-expanded="false">
+                                <span class="cselect-trigger-text">${esc(cityLabel)}</span>
                                 ${icon('expand_more')}
                             </button>
                         </div>
@@ -345,17 +347,6 @@
                         <details class="extra-filters" ${hasExtra ? 'open' : ''}>
                             <summary>Дополнительные фильтры ${icon('expand_more')}</summary>
                             <div class="extra-filter-fields">
-                                <div class="filter-field">
-                                    <label for="f-practice">Практика КМПО</label>
-                                    <div class="select-field">
-                                        <select id="f-practice">
-                                            <option value="">Любые стажировки</option>
-                                            <option value="verified" ${f.practice === 'verified' ? 'selected' : ''}>Подтверждено колледжем</option>
-                                            <option value="any" ${f.practice === 'any' ? 'selected' : ''}>Подходит для практики</option>
-                                        </select>
-                                        ${icon('expand_more')}
-                                    </div>
-                                </div>
                                 <div class="filter-field">
                                     <label for="f-schedule">График работы</label>
                                     <div class="select-field">
@@ -391,27 +382,24 @@
                 </aside>
 
                 <section class="internships">
-                    <nav class="department-chips" aria-label="Отделения КМПО">
-                        <button type="button" class="dept-chip ${!f.department && !f.specialty ? 'is-active' : ''}" data-dept="">Все отделения</button>
+                    <nav class="department-chips" aria-label="Отделения">
+                        <button type="button" class="dept-chip ${!f.department && !f.specialty ? 'is-active' : ''}" aria-pressed="${!f.department && !f.specialty}" data-dept="">Все отделения</button>
                         ${m.departments.map((d) => `
-                            <button type="button" class="dept-chip ${f.department === d.value ? 'is-active' : ''}" data-dept="${esc(d.value)}">${esc(d.label)}</button>
+                            <button type="button" class="dept-chip ${f.department === d.value ? 'is-active' : ''}" aria-pressed="${f.department === d.value}" data-dept="${esc(d.value)}">${esc(d.label)}</button>
                         `).join('')}
                         ${state.user?.preferred_specialty ? `
-                            <button type="button" class="dept-chip dept-chip-mine ${f.specialty === state.user.preferred_specialty ? 'is-active' : ''}" id="my-specialty-chip">
+                            <button type="button" class="dept-chip dept-chip-mine ${f.specialty === state.user.preferred_specialty ? 'is-active' : ''}" aria-pressed="${f.specialty === state.user.preferred_specialty}" id="my-specialty-chip">
                                 Моя специальность (${esc(state.user.preferred_specialty)})
                             </button>
                         ` : ''}
                     </nav>
 
                     <div class="results-heading">
-                        <div>
-                            <h1>Стажировки для студентов КМПО</h1>
-                            <span>Найдено ${data.total_found} · Только для студентов колледжа (СПО), вакансии с требованием вуза отсеиваются</span>
-                        </div>
+                        <h1 class="visually-hidden">Стажировки</h1>
                         <div class="sort-bar">
-                            <button type="button" class="sort-link ${f.sort === 'newest' ? 'is-active' : ''}" data-sort="newest">Сначала новые</button>
-                            <button type="button" class="sort-link ${f.sort === 'salary' ? 'is-active' : ''}" data-sort="salary">По зарплате</button>
-                            <button type="button" class="sort-link ${f.sort === 'college' ? 'is-active' : ''}" data-sort="college">От колледжа</button>
+                            <button type="button" class="sort-link ${f.sort === 'newest' ? 'is-active' : ''}" aria-pressed="${f.sort === 'newest'}" data-sort="newest">Сначала новые</button>
+                            <button type="button" class="sort-link ${f.sort === 'salary' ? 'is-active' : ''}" aria-pressed="${f.sort === 'salary'}" data-sort="salary">По зарплате</button>
+                            <button type="button" class="sort-link ${f.sort === 'college' ? 'is-active' : ''}" aria-pressed="${f.sort === 'college'}" data-sort="college">От колледжа</button>
                         </div>
                     </div>
 
@@ -431,27 +419,6 @@
                     ` : ''}
                 </section>
             </main>
-
-            <dialog class="city-dialog" id="city-dialog">
-                <div class="city-dialog-header">
-                    <div class="city-dialog-heading">
-                        <h2>Выберите города</h2>
-                        <button type="button" class="icon-link" id="close-city-dialog">${icon('close')}</button>
-                    </div>
-                </div>
-                <div class="city-options">
-                    ${m.cities.map((c) => `
-                        <label class="city-option">
-                            <input type="checkbox" name="city-opt" value="${esc(c)}" ${f.cities.includes(c) ? 'checked' : ''}>
-                            <span>${esc(c)}</span>
-                        </label>
-                    `).join('')}
-                </div>
-                <div class="city-dialog-actions">
-                    <button type="button" class="button" id="clear-city-dialog">Очистить</button>
-                    <button type="button" class="button button-primary" id="apply-city-dialog">Применить</button>
-                </div>
-            </dialog>
         `;
 
         document.getElementById('catalog-filters').addEventListener('submit', (e) => {
@@ -460,7 +427,6 @@
             f.specialty = document.getElementById('f-specialty').value;
             f.source = document.getElementById('f-source').value;
             f.work_format = document.getElementById('f-format').value;
-            f.practice = document.getElementById('f-practice').value;
             f.schedule = document.getElementById('f-schedule').value;
             f.course = document.getElementById('f-course').value;
             f.paid = document.getElementById('f-paid').checked;
@@ -471,7 +437,7 @@
         document.getElementById('reset-filters-btn').addEventListener('click', () => {
             Object.assign(f, {
                 department: '', specialty: '', source: '', cities: [],
-                work_format: '', practice: '', schedule: '', course: '',
+                work_format: '', schedule: '', course: '',
                 paid: false, page: 1,
             });
             loadAndRenderCatalog();
@@ -509,18 +475,13 @@
             });
         });
 
-        const dlg = document.getElementById('city-dialog');
-        document.getElementById('open-city-dialog')?.addEventListener('click', () => dlg.showModal());
-        document.getElementById('close-city-dialog')?.addEventListener('click', () => dlg.close());
-        document.getElementById('clear-city-dialog')?.addEventListener('click', () => {
-            dlg.querySelectorAll('input[name="city-opt"]').forEach((cb) => { cb.checked = false; });
-        });
-        document.getElementById('apply-city-dialog')?.addEventListener('click', () => {
-            f.cities = Array.from(dlg.querySelectorAll('input[name="city-opt"]:checked')).map((cb) => cb.value);
-            f.page = 1;
-            dlg.close();
-            loadAndRenderCatalog();
-        });
+        if (typeof window.initCustomFilters === 'function') {
+            window.initCustomFilters(rootEl, {
+                cities: m.cities,
+                selectedCities: f.cities,
+                onCitiesChange: (next) => { f.cities = next; },
+            });
+        }
 
         bindCardActions();
     }
@@ -606,15 +567,6 @@
                                     <div><h2>Ключевые навыки</h2><ul class="skill-tags">${item.skills.map((s) => `<li class="skill-tag">${esc(s)}</li>`).join('')}</ul></div>
                                 ` : ''}
 
-                                ${item.practice_available && item.practice_status !== 'rejected' ? `
-                                    <div class="practice-box">
-                                        <div class="practice-box-title">${icon('school')}<strong>${item.practice_status === 'approved' ? 'Подтверждено колледжем для производственной практики' : 'Заявлено для практики'}</strong></div>
-                                        ${item.reviewed_by_college ? `<p>Проверено: <strong>${esc(item.reviewed_by_college)}</strong></p>` : ''}
-                                        ${item.practice_documents ? '<p>Оформляется договор и отчётные документы для колледжа.</p>' : ''}
-                                        ${item.practice_comment ? `<p>Комментарий: ${esc(item.practice_comment)}</p>` : ''}
-                                    </div>
-                                ` : ''}
-
                                 ${item.requirements ? `<div class="detail-section"><h2>Требования к студенту</h2><p class="pre-text">${esc(item.requirements)}</p></div>` : ''}
                                 ${item.conditions ? `<div class="detail-section"><h2>Условия стажировки и описание</h2><p class="pre-text">${esc(item.conditions)}</p></div>` : ''}
 
@@ -629,8 +581,8 @@
                                             ${data.existing_application ? '<a class="button button-outline" href="#/applications">Мои отклики</a>' : ''}
                                         </div>
                                     ` : `
-                                        <h2>Отклик через колледж КМПО</h2>
-                                        <p class="muted-note">Эта стажировка добавлена представителем колледжа без внешней ссылки. Уточните порядок направления у куратора практики.</p>
+                                        <h2>Отклик через колледж</h2>
+                                        <p class="muted-note">Эта стажировка добавлена представителем колледжа без внешней ссылки. Уточните порядок направления у представителя колледжа.</p>
                                     `}
                                 </div>
                             </article>
@@ -640,7 +592,7 @@
                             <section class="surface-panel workspace-card">
                                 <h2>О стажировке и источнике</h2>
                                 <dl class="account-details">
-                                    <div><dt>Отделение КМПО</dt><dd>${esc(item.department_display)}</dd></div>
+                                    <div><dt>Отделение</dt><dd>${esc(item.department_display)}</dd></div>
                                     <div><dt>Специальность</dt><dd>${esc(item.specialty_display)}</dd></div>
                                     <div><dt>Источник</dt><dd>${esc(item.source_name)}</dd></div>
                                     <div><dt>Происхождение</dt><dd>${esc(item.origin_display)}</dd></div>
@@ -690,7 +642,7 @@
         rootEl.innerHTML = `
             <main class="workspace-width workspace-main">
                 <section class="auth-panel surface-panel login-panel">
-                    <h1>Вход в КМПО Стажировки</h1>
+                    <h1>Вход в Стажировки</h1>
                     <form class="account-form" id="login-form">
                         <div class="form-field">
                             <label for="login-email">Электронная почта</label>
@@ -816,13 +768,13 @@
                         <dl class="account-details">
                             <div><dt>ФИО</dt><dd>${esc(u.full_name || 'Не указано')}</dd></div>
                             <div><dt>Электронная почта</dt><dd>${esc(u.email)}</dd></div>
-                            ${u.role === 'applicant' ? `<div><dt>Специальность КМПО</dt><dd>${esc(u.preferred_specialty_display || 'Не выбрана')}</dd></div>` : ''}
-                            ${u.role === 'college' ? `<div><dt>Колледж</dt><dd>${esc(u.college_name || 'КМПО')} (${esc(u.college_status)})</dd></div>` : ''}
+                            ${u.role === 'applicant' ? `<div><dt>Специальность</dt><dd>${esc(u.preferred_specialty_display || 'Не выбрана')}</dd></div>` : ''}
+                            ${u.role === 'college' ? `<div><dt>Колледж</dt><dd>${esc(u.college_name || 'Колледж')} (${esc(u.college_status)})</dd></div>` : ''}
                         </dl>
                         ${u.role === 'applicant' ? `
                             <form class="account-form" id="pref-spec-form">
                                 <div class="form-field">
-                                    <label for="pref-spec">Моя специальность в КМПО РАНХиГС</label>
+                                    <label for="pref-spec">Моя специальность</label>
                                     <select id="pref-spec">
                                         <option value="">Не выбрана</option>
                                         ${m.specialty_groups.map((g) => `
@@ -1022,10 +974,9 @@
                     </section>
 
                     <div class="funnel-tabs">
-                        <button type="button" class="funnel-tab ${state.collegeTab === 'college' ? 'is-active' : ''}" data-ctab="college">Добавлено колледжем <span class="funnel-count">${c.college}</span></button>
-                        <button type="button" class="funnel-tab ${state.collegeTab === 'parsed' ? 'is-active' : ''}" data-ctab="parsed">Автопарсинг <span class="funnel-count">${c.parsed}</span></button>
-                        <button type="button" class="funnel-tab ${state.collegeTab === 'practice_approved' ? 'is-active' : ''}" data-ctab="practice_approved">Для практики <span class="funnel-count">${c.practice_approved}</span></button>
-                        <button type="button" class="funnel-tab ${state.collegeTab === 'unpublished' ? 'is-active' : ''}" data-ctab="unpublished">Скрытые <span class="funnel-count">${c.unpublished}</span></button>
+                        <button type="button" class="funnel-tab ${state.collegeTab === 'college' ? 'is-active' : ''}" aria-pressed="${state.collegeTab === 'college'}" data-ctab="college">Добавлено колледжем <span class="funnel-count">${c.college}</span></button>
+                        <button type="button" class="funnel-tab ${state.collegeTab === 'parsed' ? 'is-active' : ''}" aria-pressed="${state.collegeTab === 'parsed'}" data-ctab="parsed">Автопарсинг <span class="funnel-count">${c.parsed}</span></button>
+                        <button type="button" class="funnel-tab ${state.collegeTab === 'unpublished' ? 'is-active' : ''}" aria-pressed="${state.collegeTab === 'unpublished'}" data-ctab="unpublished">Скрытые <span class="funnel-count">${c.unpublished}</span></button>
                     </div>
 
                     <div class="workspace-list">
@@ -1042,18 +993,7 @@
                                     <div><dt>Отделение</dt><dd>${esc(item.department_display)}</dd></div>
                                     <div><dt>Оплата</dt><dd>${esc(item.salary_display)}</dd></div>
                                     <div><dt>Переходов</dt><dd>${item.clicks_count}</dd></div>
-                                    <div><dt>Практика</dt><dd>${esc(item.practice_status_display)}</dd></div>
                                 </dl>
-                                <form class="application-decision-form" data-practice-id="${item.id}">
-                                    <div class="form-field">
-                                        <label>Комментарий по практике</label>
-                                        <input type="text" name="comment" value="${esc(item.practice_comment)}" placeholder="Например: подходит для ПМ.02">
-                                    </div>
-                                    <div class="workspace-card-actions">
-                                        <button class="button button-primary" type="submit" data-pstatus="approved">Подтвердить практику</button>
-                                        <button class="button button-outline" type="submit" data-pstatus="rejected">Отклонить практику</button>
-                                    </div>
-                                </form>
                                 <div class="workspace-card-actions">
                                     <a class="button button-outline" href="#/college/edit/${item.id}">Редактировать</a>
                                     <button class="button button-outline" type="button" data-toggle-pub="${item.id}" data-pub-next="${!item.is_published}">
@@ -1118,19 +1058,6 @@
                 btn.addEventListener('click', () => runParse(btn.dataset.parseSrc));
             });
 
-            rootEl.querySelectorAll('form[data-practice-id]').forEach((form) => {
-                form.addEventListener('submit', async (e) => {
-                    e.preventDefault();
-                    const status = e.submitter?.dataset?.pstatus || 'approved';
-                    await apiFetch(`/api/college/internships/${form.dataset.practiceId}/practice/`, {
-                        method: 'POST',
-                        body: JSON.stringify({ status, comment: form.elements.comment.value }),
-                    });
-                    showToast('Статус практики обновлён');
-                    renderCollegeDashboard();
-                });
-            });
-
             rootEl.querySelectorAll('[data-toggle-pub]').forEach((btn) => {
                 btn.addEventListener('click', async () => {
                     await apiFetch(`/api/college/internships/${btn.dataset.togglePub}/`, {
@@ -1165,10 +1092,9 @@
         }
         const m = state.meta;
         const v = existing || {
-            title: '', company_name: '', specialty: '', source_url: '', source_name: 'Колледж КМПО',
+            title: '', company_name: '', specialty: '', source_url: '', source_name: 'Колледж',
             city: 'Москва', work_format: '', schedule: '', duration: '', minimum_course: '',
             salary: '', salary_to: '', skills: [], requirements: '', conditions: '',
-            practice_status: 'approved', practice_documents: true,
         };
 
         rootEl.innerHTML = `
@@ -1179,7 +1105,7 @@
                         <div class="form-field"><label>Название стажировки</label><input name="title" required value="${esc(v.title)}"></div>
                         <div class="form-field"><label>Компания / организация</label><input name="company_name" required value="${esc(v.company_name)}"></div>
                         <div class="form-field">
-                            <label>Специальность КМПО РАНХиГС</label>
+                            <label>Специальность</label>
                             <select name="specialty" required>
                                 <option value="">Выберите специальность</option>
                                 ${m.specialty_groups.map((g) => `
@@ -1215,8 +1141,6 @@
                         <div class="form-field"><label>Ключевые навыки (через запятую)</label><input name="skills" value="${esc((v.skills || []).join(', '))}"></div>
                         <div class="form-field"><label>Требования</label><textarea name="requirements" rows="3">${esc(v.requirements)}</textarea></div>
                         <div class="form-field"><label>Условия и контакты</label><textarea name="conditions" rows="3">${esc(v.conditions)}</textarea></div>
-                        <div class="checkbox-field"><label><input type="checkbox" name="practice_approved" ${v.practice_status === 'approved' ? 'checked' : ''}> Подтверждено для производственной практики КМПО</label></div>
-                        <div class="checkbox-field"><label><input type="checkbox" name="practice_documents" ${v.practice_documents ? 'checked' : ''}> Оформляется договор и документы для практики</label></div>
                         <div class="form-actions">
                             <button class="button button-primary" type="submit">${editId ? 'Сохранить изменения' : 'Опубликовать стажировку'}</button>
                             <a class="button button-outline" href="#/college">Отмена</a>
@@ -1234,7 +1158,7 @@
                 company_name: fd.get('company_name'),
                 specialty: fd.get('specialty'),
                 source_url: fd.get('source_url'),
-                source_name: existing ? existing.source_name : 'Колледж КМПО',
+                source_name: existing ? existing.source_name : 'Колледж',
                 city: fd.get('city'),
                 work_format: fd.get('work_format'),
                 schedule: fd.get('schedule'),
@@ -1242,8 +1166,6 @@
                 skills: fd.get('skills'),
                 requirements: fd.get('requirements'),
                 conditions: fd.get('conditions'),
-                practice_approved: e.currentTarget.elements.practice_approved.checked,
-                practice_documents: e.currentTarget.elements.practice_documents.checked,
             };
             try {
                 if (editId) {

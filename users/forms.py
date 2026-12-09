@@ -145,5 +145,5 @@ class StudentSpecialtyForm(forms.ModelForm):
         model = User
         fields = ['preferred_specialty']
         labels = {
-            'preferred_specialty': 'Моя специальность в КМПО РАНХиГС',
+            'preferred_specialty': 'Моя специальность',
         }

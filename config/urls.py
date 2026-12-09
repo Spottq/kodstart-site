@@ -25,6 +25,5 @@ urlpatterns = [
     path('api/college/dashboard/', api_views.api_college_dashboard, name='api_college_dashboard'),
     path('api/college/internships/', api_views.api_college_create_internship, name='api_college_create_internship'),
     path('api/college/internships/<int:internship_id>/', api_views.api_college_internship_detail, name='api_college_internship_detail'),
-    path('api/college/internships/<int:internship_id>/practice/', api_views.api_college_practice, name='api_college_practice'),
     path('api/college/parse/', api_views.api_college_parse, name='api_college_parse'),
 ]

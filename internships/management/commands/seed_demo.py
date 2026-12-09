@@ -9,7 +9,7 @@ from users.models import CollegeProfile, User, sync_skills
 
 
 class Command(BaseCommand):
-    help = 'Наполняет базу демо-данными для платформы «КМПО Стажировки»'
+    help = 'Наполняет базу демо-данными для платформы «Стажировки»'
 
     def handle(self, *args, **options):
         student, _ = User.objects.get_or_create(
@@ -43,18 +43,18 @@ class Command(BaseCommand):
             user=college_user,
             defaults={
                 'institution_type': 'college',
-                'college_name': 'КМПО РАНХиГС (Москва)',
+                'college_name': 'Колледж (Москва)',
                 'position': 'Руководитель центра карьеры и практики',
                 'contact_phone': '+7 (495) 123-45-67',
-                'contact_email': 'practice@kmpo.ranepa.ru',
+                'contact_email': 'practice@college.example.ru',
                 'status': 'approved',
             },
         )
 
         college_internships = [
             {
-                'title': 'Стажёр Python / веб-разработчик (партнёр КМПО)',
-                'company_name': 'Цифровые решения РАНХиГС',
+                'title': 'Стажёр Python / веб-разработчик (партнёр колледжа)',
+                'company_name': 'Цифровые решения',
                 'specialty': '09.02.07',
                 'city': 'Москва',
                 'work_format': 'hybrid',
@@ -64,10 +64,10 @@ class Command(BaseCommand):
                 'salary': 45000,
                 'spots_count': 4,
                 'deadline': date.today() + timedelta(days=30),
-                'source_url': 'https://kmpo.ranepa.ru/',
+                'source_url': 'https://example.edu/',
                 'skills_raw': 'Python, Django, PostgreSQL, Git',
                 'requirements': 'Знание основ Python и SQL, готовность работать от 20 часов в неделю.',
-                'conditions': 'Официальная производственная практика с наставником и оформлением договора КМПО.',
+                'conditions': 'Официальная производственная практика с наставником и оформлением договора с колледжем.',
                 'practice_comment': 'Засчитывается как производственная практика по специальности 09.02.07.',
             },
             {
@@ -85,8 +85,8 @@ class Command(BaseCommand):
                 'source_url': '',
                 'skills_raw': '1С:Бухгалтерия, Excel, Первичная документация',
                 'requirements': 'Понимание основ бухучёта, уверенное владение Excel.',
-                'conditions': 'Офис в Москве (м. Текстильщики), для отклика обратитесь к куратору практики КМПО.',
-                'practice_comment': 'Договор практики оформляется через учебную часть КМПО.',
+                'conditions': 'Офис в Москве (м. Текстильщики), для отклика обратитесь к куратору практики колледжа.',
+                'practice_comment': 'Договор практики оформляется через учебную часть колледжа.',
             },
             {
                 'title': 'Помощник юриста по договорной работе',
@@ -100,7 +100,7 @@ class Command(BaseCommand):
                 'salary': 40000,
                 'spots_count': 2,
                 'deadline': date.today() + timedelta(days=40),
-                'source_url': 'https://kmpo.ranepa.ru/',
+                'source_url': 'https://example.edu/',
                 'skills_raw': 'КонсультантПлюс, Договорное право, Документооборот',
                 'requirements': 'Базовые знания гражданского права, внимательность к документам.',
                 'conditions': 'Гибкий график совмещения с учёбой, оформление отчётных документов по практике.',
@@ -118,11 +118,11 @@ class Command(BaseCommand):
                 'salary': 42000,
                 'spots_count': 3,
                 'deadline': date.today() + timedelta(days=20),
-                'source_url': 'https://kmpo.ranepa.ru/',
+                'source_url': 'https://example.edu/',
                 'skills_raw': '1С:Управление торговлей, Excel, Логистика',
                 'requirements': 'Обучение по профилю 38.02.03, аккуратность при работе с накладными.',
                 'conditions': 'Наставник на весь период стажировки, зачёт производственной практики.',
-                'practice_comment': 'Подтверждено колледжем КМПО для практики.',
+                'practice_comment': 'Подтверждено колледжем для практики.',
             },
         ]
 
@@ -136,7 +136,7 @@ class Command(BaseCommand):
                 defaults={
                     **item_data,
                     'source_key': 'college',
-                    'source_name': 'Колледж КМПО',
+                    'source_name': 'Колледж',
                     'added_by': college_user,
                     'is_published': True,
                 },
@@ -161,8 +161,8 @@ class Command(BaseCommand):
         )
         Notification.objects.get_or_create(
             user=student,
-            message='Добро пожаловать в КМПО Стажировки! Появились новые стажировки по специальности 09.02.07.',
+            message='Добро пожаловать в Стажировки! Появились новые стажировки по специальности 09.02.07.',
             defaults={'link': reverse('internship_detail', args=[created_items[0].id])},
         )
 
-        self.stdout.write(self.style.SUCCESS('Демо-данные КМПО Стажировки успешно созданы!'))
+        self.stdout.write(self.style.SUCCESS('Демо-данные Стажировки успешно созданы!'))

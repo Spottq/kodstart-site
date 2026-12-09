@@ -1,6 +1,6 @@
 {% extends 'users/workspace_base.html' %}
 
-{% block title %}Мой профиль — КМПО Стажировки{% endblock %}
+{% block title %}Мой профиль — Стажировки{% endblock %}
 
 {% block content %}
     {% if user.role == 'applicant' %}
@@ -19,7 +19,7 @@
                 <div><dt>ФИО</dt><dd>{{ user.full_name|default:"Не указано" }}</dd></div>
                 <div><dt>Электронная почта</dt><dd>{{ user.email|default:"Не указана" }}</dd></div>
                 {% if user.role == 'applicant' %}
-                    <div><dt>Специальность КМПО</dt><dd>{{ user.get_preferred_specialty_display|default:"Не выбрана" }}</dd></div>
+                    <div><dt>Специальность</dt><dd>{{ user.get_preferred_specialty_display|default:"Не выбрана" }}</dd></div>
                 {% endif %}
             </dl>
             {% if user.role == 'applicant' and specialty_form %}

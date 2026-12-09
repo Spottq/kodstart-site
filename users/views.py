@@ -8,7 +8,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from applications.models import Notification
-from internships.models import Internship, ParseRun, PracticeReview
+from internships.models import Internship, ParseRun
 from internships.parsers import KNOWN_SOURCES, run_parsers
 
 from .forms import EmailLoginForm, RegisterForm, StudentSpecialtyForm
@@ -114,7 +114,7 @@ def college_dashboard(request):
         return redirect('college_waiting')
 
     tab = request.GET.get('tab', 'college')
-    if tab not in ('college', 'parsed', 'practice_approved', 'unpublished'):
+    if tab not in ('college', 'parsed', 'unpublished'):
         tab = 'college'
 
     base_qs = Internship.objects.select_related(
@@ -123,8 +123,6 @@ def college_dashboard(request):
 
     if tab == 'parsed':
         internships = base_qs.filter(origin='parsed', is_published=True)
-    elif tab == 'practice_approved':
-        internships = base_qs.filter(practice_review__status='approved', is_published=True)
     elif tab == 'unpublished':
         internships = base_qs.filter(is_published=False)
     else:
@@ -142,7 +140,6 @@ def college_dashboard(request):
             'current_tab': tab,
             'college_count': base_qs.filter(origin='college', is_published=True).count(),
             'parsed_count': base_qs.filter(origin='parsed', is_published=True).count(),
-            'practice_approved_count': base_qs.filter(practice_review__status='approved', is_published=True).count(),
             'unpublished_count': base_qs.filter(is_published=False).count(),
             'recent_runs': recent_runs,
             'known_sources': KNOWN_SOURCES,
@@ -172,32 +169,3 @@ def trigger_parse(request):
     else:
         messages.success(request, msg)
     return redirect(reverse('college_dashboard', query={'tab': 'parsed'}))
-
-
-@login_required(login_url='login')
-@require_POST
-def update_practice_status(request, internship_id):
-    if request.user.role != 'college':
-        return redirect('profile')
-    college_profile = _get_approved_college(request.user)
-    if not college_profile:
-        return redirect('college_waiting')
-
-    internship = get_object_or_404(Internship, id=internship_id)
-    new_status = request.POST.get('status')
-    if new_status not in ('approved', 'rejected'):
-        messages.error(request, 'Некорректный статус.')
-        return redirect('college_dashboard')
-
-    comment = request.POST.get('comment', '').strip()
-    review, _ = PracticeReview.objects.get_or_create(internship=internship)
-    review.status = new_status
-    review.comment = comment
-    review.college = college_profile
-    review.save(update_fields=['status', 'comment', 'college', 'updated_at'])
-
-    messages.success(request, 'Статус практики для стажировки обновлён.')
-    next_tab = request.POST.get('tab', 'college')
-    if next_tab not in ('college', 'parsed', 'practice_approved', 'unpublished'):
-        next_tab = 'college'
-    return redirect(reverse('college_dashboard', query={'tab': next_tab}))

@@ -10,9 +10,4 @@ urlpatterns = [
     path('college/', views.college_dashboard, name='college_dashboard'),
     path('college/waiting/', views.college_waiting, name='college_waiting'),
     path('college/parse/', views.trigger_parse, name='trigger_parse'),
-    path(
-        'college/update/<int:internship_id>/',
-        views.update_practice_status,
-        name='update_practice_status',
-    ),
 ]

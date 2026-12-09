@@ -1,6 +1,6 @@
 {% extends 'users/workspace_base.html' %}
 
-{% block title %}Статус заявки колледжа — КМПО Стажировки{% endblock %}
+{% block title %}Статус заявки колледжа — Стажировки{% endblock %}
 
 {% block content %}
     <section class="surface-panel auth-panel login-panel" aria-labelledby="college-waiting-title">
@@ -16,7 +16,7 @@
                 Ваша заявка на подключение в качестве представителя колледжа
                 {% if college_profile %}«{{ college_profile.college_name }}» {% endif %}отправлена и ожидает проверки администратором.
             </p>
-            <p class="auth-mode">После одобрения вам откроется кабинет колледжа для подтверждения производственной практики.</p>
+            <p class="auth-mode">После одобрения вам откроется кабинет колледжа для добавления стажировок и управления автопарсингом.</p>
         {% endif %}
         <div class="form-actions">
             {% if user.is_authenticated %}

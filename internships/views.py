@@ -15,7 +15,7 @@ from applications.models import Application
 from users.models import CollegeProfile
 
 from .forms import InternshipForm
-from .models import Internship, PracticeReview, SavedInternship
+from .models import Internship, SavedInternship
 from .parsers.runner import SOURCE_NAMES
 from .specialties import (
     DEPARTMENT_CHOICES,
@@ -87,9 +87,6 @@ def home(request):
     work_format = request.GET.get('work_format', '')
     if work_format not in dict(Internship.FORMAT_CHOICES):
         work_format = ''
-    practice = request.GET.get('practice', '')
-    if practice not in ('any', 'verified'):
-        practice = ''
     paid_only = request.GET.get('paid') == '1'
     sort = request.GET.get('sort', 'newest')
     if sort not in ('newest', 'salary', 'college'):
@@ -121,10 +118,6 @@ def home(request):
         internships = internships.filter(schedule=schedule)
     if work_format:
         internships = internships.filter(work_format=work_format)
-    if practice == 'any':
-        internships = internships.filter(practice_review__isnull=False).exclude(practice_review__status='rejected')
-    elif practice == 'verified':
-        internships = internships.filter(practice_review__status='approved')
     if paid_only:
         internships = internships.filter(Q(salary__gt=0) | Q(salary_to__gt=0))
 
@@ -134,7 +127,6 @@ def home(request):
         internships = internships.annotate(
             college_priority=Case(
                 When(origin='college', then=Value(2)),
-                When(practice_review__status='approved', then=Value(1)),
                 default=Value(0),
                 output_field=IntegerField(),
             )
@@ -158,7 +150,7 @@ def home(request):
         )
         preferred_specialty = request.user.preferred_specialty
 
-    has_extra_filters = bool(schedule or course or practice or paid_only)
+    has_extra_filters = bool(schedule or course or paid_only)
 
     query_params = request.GET.copy()
     query_params.pop('page', None)
@@ -190,7 +182,6 @@ def home(request):
         'city_choices': Internship.CITY_CHOICES,
         'selected_schedule': schedule,
         'selected_work_format': work_format,
-        'selected_practice': practice,
         'paid_only': paid_only,
         'selected_sort': sort,
         'department_choices': DEPARTMENT_CHOICES,
@@ -328,7 +319,7 @@ def duplicate_internship(request, internship_id):
         department=original.department,
         origin='college',
         source_key='college',
-        source_name='Колледж КМПО',
+        source_name='Колледж',
         source_url=original.source_url,
         added_by=request.user,
         city=original.city,

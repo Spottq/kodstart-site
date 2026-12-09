@@ -4,13 +4,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>КМПО Стажировки — агрегатор стажировок и практик для студентов КМПО РАНХиГС</title>
+    <title>Стажировки</title>
     <script src="{% static 'internships/js/theme.js' %}"></script>
-    <script src="{% static 'internships/js/city-picker.js' %}" defer></script>
+    <script src="{% static 'internships/js/custom-filters.js' %}?v=20261209-7" defer></script>
+    <link rel="icon" href="data:,">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&amp;icon_names=bookmark,business_center,calendar_month,check_circle,close,code,dark_mode,expand_more,laptop_chromebook,light_mode,location_on,notifications,open_in_new,person,public,schedule,school,search,search_off,tune,verified,visibility&amp;display=block">
-    <link rel="stylesheet" href="{% static 'internships/css/home.css' %}?v=20261207-1">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&amp;icon_names=bookmark,business_center,calendar_month,check,close,code,dark_mode,expand_more,laptop_chromebook,light_mode,location_on,notifications,open_in_new,person,public,schedule,school,search,search_off,tune,verified,visibility&amp;display=block">
+    <link rel="stylesheet" href="{% static 'internships/css/home.css' %}?v=20261209-7">
     {% if user.is_authenticated %}
         {% include 'applications/notification_assets.html' %}
     {% endif %}
@@ -19,7 +20,7 @@
     <header class="page-grid navbar">
         <a class="brand" href="{% url 'home' %}">
             <span class="brand-mark material-symbols-outlined" aria-hidden="true">school</span>
-            КМПО Стажировки
+            Стажировки
         </a>
 
         <div class="navbar-tools">
@@ -69,7 +70,7 @@
 
             <form class="filters-form" id="catalog-filters" method="get" action="{% url 'home' %}">
                 <div class="filter-field">
-                    <label for="department">Отделение КМПО</label>
+                    <label for="department">Отделение</label>
                     <div class="select-field">
                         <select name="department" id="department">
                             <option value="">Все отделения</option>
@@ -85,7 +86,7 @@
                     <label for="specialty">Специальность (ФГОС)</label>
                     <div class="select-field">
                         <select name="specialty" id="specialty">
-                            <option value="">Все специальности КМПО</option>
+                            <option value="">Все специальности</option>
                             {% for group_label, items in specialty_groups %}
                                 <optgroup label="{{ group_label }}">
                                     {% for value, label in items %}
@@ -111,8 +112,25 @@
                     </div>
                 </div>
 
-                <div class="filter-field">
-                    {% include 'internships/city_trigger.html' with selected_cities=selected_cities only %}
+                <div class="filter-field city-dropdown-field">
+                    <span class="filter-label" id="city-label">Города</span>
+                    <button type="button" class="cselect-trigger" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="city-label city-selection">
+                        <span class="cselect-trigger-text" id="city-selection">
+                            {% if selected_cities|length > 1 %}
+                                Выбрано {{ selected_cities|length }}
+                            {% elif selected_cities %}
+                                {{ selected_cities.0 }}
+                            {% else %}
+                                Все города
+                            {% endif %}
+                        </span>
+                        <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+                    </button>
+                    <div hidden>
+                        {% for city, label in city_choices %}
+                            <input type="checkbox" name="city" value="{{ city }}"{% if city in selected_cities %} checked{% endif %}>
+                        {% endfor %}
+                    </div>
                 </div>
 
                 <div class="filter-field">
@@ -134,18 +152,6 @@
                         <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
                     </summary>
                     <div class="extra-filter-fields">
-                        <div class="filter-field">
-                            <label for="practice">Практика КМПО</label>
-                            <div class="select-field">
-                                <select name="practice" id="practice">
-                                    <option value="">Любые стажировки</option>
-                                    <option value="verified"{% if selected_practice == 'verified' %} selected{% endif %}>Подтверждено колледжем</option>
-                                    <option value="any"{% if selected_practice == 'any' %} selected{% endif %}>Подходит для практики</option>
-                                </select>
-                                <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
-                            </div>
-                        </div>
-
                         <div class="filter-field">
                             <label for="schedule">График работы</label>
                             <div class="select-field">
@@ -197,7 +203,7 @@
                 </ul>
             {% endif %}
 
-            <nav class="department-chips" aria-label="Отделения КМПО РАНХиГС">
+            <nav class="department-chips" aria-label="Отделения">
                 <a class="dept-chip{% if not selected_department and not selected_specialty %} is-active{% endif %}"
                    href="?{% if department_base_query %}{{ department_base_query }}{% endif %}">Все отделения</a>
                 {% for dept_code, dept_label in department_choices %}
@@ -211,10 +217,7 @@
             </nav>
 
             <div class="results-heading">
-                <div>
-                    <h1 id="catalog-title">Стажировки для студентов КМПО</h1>
-                    <span>Найдено {{ total_found }} · Только для студентов колледжа (СПО), вакансии с требованием вуза отсеиваются</span>
-                </div>
+                <h1 class="visually-hidden" id="catalog-title">Стажировки</h1>
                 <div class="sort-bar" aria-label="Сортировка">
                     <a class="sort-link{% if selected_sort == 'newest' %} is-active{% endif %}"
                        href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}sort=newest">Сначала новые</a>
@@ -269,7 +272,7 @@
 
                         <dl class="card-facts">
                             <div class="fact fact-direction">
-                                <dt class="visually-hidden">Специальность КМПО</dt>
+                                <dt class="visually-hidden">Специальность</dt>
                                 <dd>{{ internship.get_specialty_display }}</dd>
                             </div>
                             {% if internship.minimum_course %}
@@ -330,17 +333,6 @@
                         {% endif %}
 
                         <div class="card-footer">
-                            {% if internship.practice_available and internship.practice_status == 'approved' %}
-                                <p class="practice-label">
-                                    <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
-                                    Подходит для практики · подтверждено{% if internship.reviewed_by_college %} ({{ internship.reviewed_by_college.college_name }}){% endif %}
-                                </p>
-                            {% elif internship.practice_available and internship.practice_status == 'pending' %}
-                                <p class="practice-label practice-label-pending">
-                                    <span class="material-symbols-outlined" aria-hidden="true">school</span>
-                                    Заявлено для практики · на проверке
-                                </p>
-                            {% endif %}
                             <div class="card-footer-actions">
                                 <a class="button button-outline" href="{% url 'internship_detail' internship.id %}">Подробнее</a>
                                 {% if internship.has_external_url %}
@@ -382,7 +374,5 @@
             {% endif %}
         </section>
     </main>
-
-    {% include 'internships/city_dialog.html' with city_form='catalog-filters' city_choices=city_choices selected_cities=selected_cities only %}
 </body>
 </html>

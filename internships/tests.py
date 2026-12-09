@@ -357,8 +357,6 @@ class CatalogAndCollegeTests(TestCase):
             'duration': '2_months',
             'minimum_course': 2,
             'salary': 35000,
-            'practice_approved': 'on',
-            'practice_documents': 'on',
             'requirements': 'Знание ГК РФ',
             'conditions': 'Оформление практики',
         })
@@ -366,7 +364,6 @@ class CatalogAndCollegeTests(TestCase):
         created = Internship.objects.get(title='Помощник юриста КМПО')
         self.assertEqual(created.origin, 'college')
         self.assertEqual(created.department, 'law_docs')
-        self.assertEqual(created.practice_status, 'approved')
 
         self.client.post(reverse('set_internship_publication', args=[created.pk]), {'publication': 'unpublish'})
         created.refresh_from_db()
@@ -498,10 +495,9 @@ class ApiTests(TestCase):
 
         created = self.client.post(
             '/api/college/internships/',
-            data='{"title":"Стажёр 1С Колледж","company_name":"КМПО Партнёр","specialty":"38.02.01","city":"Москва","salary":30000,"practice_approved":true}',
+            data='{"title":"Стажёр 1С Колледж","company_name":"КМПО Партнёр","specialty":"38.02.01","city":"Москва","salary":30000}',
             content_type='application/json',
             **auth,
         )
         self.assertEqual(created.status_code, 201)
         self.assertEqual(created.json()['item']['origin'], 'college')
-        self.assertEqual(created.json()['item']['practice_status'], 'approved')
