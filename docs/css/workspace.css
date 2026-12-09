@@ -139,20 +139,30 @@
 .form-field label,
 .form-field legend,
 .checkbox-field label {
+    color: var(--ink);
     font-size: .875rem;
     font-weight: 680;
 }
 
-.form-field :is(input:not([type="checkbox"]), select, textarea) {
+.form-field :is(input:not([type="checkbox"]), select, textarea),
+.form-field .cselect-trigger {
     width: 100%;
     min-width: 0;
     min-height: 2.875rem;
-    padding: .625rem .75rem;
+    padding: .6875rem .875rem;
     border: 1px solid var(--control-line);
-    border-radius: .6875rem;
+    border-radius: .75rem;
     background: var(--surface);
     color: var(--ink);
     font: inherit;
+    line-height: 1.45;
+    transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+
+:root[data-theme="dark"] .form-field :is(input:not([type="checkbox"]), select, textarea),
+:root[data-theme="dark"] .form-field .cselect-trigger {
+    background: #21261f;
+    border-color: #556350;
 }
 
 .form-field select {
@@ -160,21 +170,36 @@
 }
 
 .form-field textarea {
-    min-height: 6rem;
+    min-height: 9.5rem;
+    padding: .75rem .9rem;
+    line-height: 1.55;
     resize: vertical;
+    scrollbar-width: thin;
+    scrollbar-color: var(--control-line) transparent;
 }
 
-.form-field input::placeholder {
+.form-field :is(input, textarea)::placeholder {
     color: var(--muted);
-    opacity: 1;
+    opacity: .85;
 }
 
-.form-field :is(input, select, textarea):hover {
+.form-field :is(input:not([type="checkbox"]), select, textarea):hover,
+.form-field .cselect-trigger:hover {
     border-color: var(--control-hover);
 }
 
-.form-field [aria-invalid="true"] {
+.form-field :is(input:not([type="checkbox"]), select, textarea):focus,
+.form-field .cselect-trigger[aria-expanded="true"],
+.form-field .cselect-trigger:focus-visible {
+    outline: none;
+    border-color: var(--focus);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 22%, transparent);
+}
+
+.form-field [aria-invalid="true"],
+.form-field .cselect-trigger[aria-invalid="true"] {
     border-color: var(--danger);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 20%, transparent);
 }
 
 .form-field .helptext {
@@ -462,19 +487,25 @@
     color: #f3d78f;
 }
 
+.editor-wrap {
+    width: min(100%, 62rem);
+    margin-inline: auto;
+}
+
 .editor-panel {
-    width: 100%;
-    max-width: none;
+    width: min(100%, 62rem);
+    margin-inline: auto;
     padding: clamp(1.25rem, 3vw, 2.25rem);
 }
 
 .editor-form {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1rem 1.25rem;
+    gap: 1.125rem 1.25rem;
 }
 
-.editor-form textarea {
-    min-height: 7.5rem;
+.editor-form .form-actions {
+    margin-top: .25rem;
+    padding-top: 1.25rem;
 }
 
 .editor-form > :is(.errorlist, .form-actions, .checkbox-field, [data-field="title"], [data-field="requirements"], [data-field="conditions"]) {

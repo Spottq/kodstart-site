@@ -710,6 +710,7 @@
                 </section>
             </main>
         `;
+        window.initCustomSelects?.(rootEl);
         const roleSel = document.getElementById('reg-role');
         const colFs = document.getElementById('reg-college-fields');
         roleSel.addEventListener('change', () => colFs.classList.toggle('hidden', roleSel.value !== 'college'));
@@ -806,6 +807,7 @@
             </main>
         `;
 
+        window.initCustomSelects?.(rootEl);
         document.getElementById('pref-spec-form')?.addEventListener('submit', async (e) => {
             e.preventDefault();
             try {
@@ -929,6 +931,7 @@
             </main>
         `;
 
+        window.initCustomSelects?.(rootEl);
         bindCardActions();
         rootEl.querySelectorAll('form[data-app-id]').forEach((form) => {
             form.addEventListener('submit', async (e) => {
@@ -1100,57 +1103,63 @@
 
         rootEl.innerHTML = `
             <main class="workspace-width workspace-main">
-                <section class="surface-panel editor-panel">
-                    <h1>${editId ? 'Редактирование стажировки' : 'Новая стажировка от колледжа'}</h1>
-                    <form class="account-form editor-form" id="college-editor-form">
-                        <div class="form-field" data-field="title"><label>Название стажировки</label><input name="title" required value="${esc(v.title)}"></div>
-                        <div class="form-field"><label>Компания / организация</label><input name="company_name" required value="${esc(v.company_name)}"></div>
-                        <div class="form-field">
-                            <label>Специальность</label>
-                            <select name="specialty" required>
-                                <option value="">Выберите специальность</option>
-                                ${m.specialty_groups.map((g) => `
-                                    <optgroup label="${esc(g.label)}">
-                                        ${g.items.map((sp) => `<option value="${esc(sp.value)}" ${v.specialty === sp.value ? 'selected' : ''}>${esc(sp.label)}</option>`).join('')}
-                                    </optgroup>
-                                `).join('')}
-                            </select>
-                        </div>
-                        <div class="form-field"><label>Ссылка на сайт отклика (необязательно)</label><input type="url" name="source_url" value="${esc(v.source_url)}" placeholder="https://..."></div>
-                        <div class="form-field">
-                            <label>Город</label>
-                            <select name="city">
-                                <option value="">Не указан</option>
-                                ${m.cities.map((c) => `<option value="${esc(c)}" ${v.city === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
-                            </select>
-                        </div>
-                        <div class="form-field">
-                            <label>Формат работы</label>
-                            <select name="work_format">
-                                <option value="">Не указан</option>
-                                ${m.work_formats.map((wf) => `<option value="${esc(wf.value)}" ${v.work_format === wf.value ? 'selected' : ''}>${esc(wf.label)}</option>`).join('')}
-                            </select>
-                        </div>
-                        <div class="form-field">
-                            <label>График работы</label>
-                            <select name="schedule">
-                                <option value="">Не указан</option>
-                                ${m.schedules.map((sc) => `<option value="${esc(sc.value)}" ${v.schedule === sc.value ? 'selected' : ''}>${esc(sc.label)}</option>`).join('')}
-                            </select>
-                        </div>
-                        <div class="form-field"><label>Зарплата от (₽, 0 — без оплаты)</label><input type="number" name="salary" value="${v.salary ?? ''}"></div>
-                        <div class="form-field"><label>Ключевые навыки (через запятую)</label><input name="skills" value="${esc((v.skills || []).join(', '))}"></div>
-                        <div class="form-field" data-field="requirements"><label>Требования</label><textarea name="requirements" rows="3">${esc(v.requirements)}</textarea></div>
-                        <div class="form-field" data-field="conditions"><label>Условия и контакты</label><textarea name="conditions" rows="3">${esc(v.conditions)}</textarea></div>
-                        <div class="form-actions">
-                            <button class="button button-primary" type="submit">${editId ? 'Сохранить изменения' : 'Опубликовать стажировку'}</button>
-                            <a class="button button-outline" href="#/college">Отмена</a>
-                        </div>
-                    </form>
-                </section>
+                <div class="editor-wrap">
+                    <div class="detail-breadcrumbs">
+                        <a class="button button-outline" href="#/college">← В кабинет колледжа</a>
+                    </div>
+                    <section class="surface-panel editor-panel">
+                        <h1>${editId ? 'Редактирование стажировки' : 'Новая стажировка от колледжа'}</h1>
+                        <form class="account-form editor-form" id="college-editor-form">
+                            <div class="form-field" data-field="title"><label>Название стажировки</label><input name="title" required value="${esc(v.title)}" placeholder="Например: Стажёр 1С / Помощник бухгалтера"></div>
+                            <div class="form-field"><label>Компания / организация</label><input name="company_name" required value="${esc(v.company_name)}" placeholder="Например: Сбер, Ростелеком, ООО «Вектор»"></div>
+                            <div class="form-field">
+                                <label>Специальность</label>
+                                <select name="specialty" required>
+                                    <option value="">Выберите специальность</option>
+                                    ${m.specialty_groups.map((g) => `
+                                        <optgroup label="${esc(g.label)}">
+                                            ${g.items.map((sp) => `<option value="${esc(sp.value)}" ${v.specialty === sp.value ? 'selected' : ''}>${esc(sp.label)}</option>`).join('')}
+                                        </optgroup>
+                                    `).join('')}
+                                </select>
+                            </div>
+                            <div class="form-field"><label>Ссылка на сайт отклика (необязательно)</label><input type="url" name="source_url" value="${esc(v.source_url)}" placeholder="https://..."></div>
+                            <div class="form-field">
+                                <label>Город</label>
+                                <select name="city">
+                                    <option value="">Не указан</option>
+                                    ${m.cities.map((c) => `<option value="${esc(c)}" ${v.city === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div class="form-field">
+                                <label>Формат работы</label>
+                                <select name="work_format">
+                                    <option value="">Не указан</option>
+                                    ${m.work_formats.map((wf) => `<option value="${esc(wf.value)}" ${v.work_format === wf.value ? 'selected' : ''}>${esc(wf.label)}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div class="form-field">
+                                <label>График работы</label>
+                                <select name="schedule">
+                                    <option value="">Не указан</option>
+                                    ${m.schedules.map((sc) => `<option value="${esc(sc.value)}" ${v.schedule === sc.value ? 'selected' : ''}>${esc(sc.label)}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div class="form-field"><label>Зарплата от (₽, 0 — без оплаты)</label><input type="number" name="salary" value="${v.salary ?? ''}" placeholder="Например: 35000"></div>
+                            <div class="form-field"><label>Ключевые навыки (через запятую)</label><input name="skills" value="${esc((v.skills || []).join(', '))}" placeholder="Например: Python, SQL, 1С, Excel"></div>
+                            <div class="form-field" data-field="requirements"><label>Требования</label><textarea name="requirements" rows="6" placeholder="Опишите требования к студенту, курс и базовые знания…">${esc(v.requirements)}</textarea></div>
+                            <div class="form-field" data-field="conditions"><label>Условия и контакты</label><textarea name="conditions" rows="6" placeholder="Укажите график, адрес офиса, условия оплаты и контакты…">${esc(v.conditions)}</textarea></div>
+                            <div class="form-actions">
+                                <button class="button button-primary" type="submit">${editId ? 'Сохранить изменения' : 'Опубликовать стажировку'}</button>
+                                <a class="button button-outline" href="#/college">Отмена</a>
+                            </div>
+                        </form>
+                    </section>
+                </div>
             </main>
         `;
 
+        window.initCustomSelects?.(rootEl);
         document.getElementById('college-editor-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const fd = new FormData(e.currentTarget);

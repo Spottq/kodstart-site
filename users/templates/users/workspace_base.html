@@ -6,12 +6,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Стажировки{% endblock %}</title>
     <script src="{% static 'internships/js/theme.js' %}"></script>
+    <script src="{% static 'internships/js/custom-filters.js' %}?v=20261209-12" defer></script>
     <link rel="icon" href="data:,">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&amp;icon_names=add,apartment,bookmark,business_center,calendar_month,close,code,content_copy,dark_mode,description,edit,expand_more,group,inbox,laptop_chromebook,light_mode,location_on,notifications,open_in_new,person,public,schedule,school,search,send,share,sync,verified,visibility,visibility_off&amp;display=block">
-    <link rel="stylesheet" href="{% static 'internships/css/home.css' %}?v=20261209-11">
-    <link rel="stylesheet" href="{% static 'users/css/workspace.css' %}?v=20261209-11">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&amp;icon_names=add,apartment,bookmark,business_center,calendar_month,check,close,code,content_copy,dark_mode,description,edit,expand_more,group,inbox,laptop_chromebook,light_mode,location_on,notifications,open_in_new,person,public,schedule,school,search,send,share,sync,verified,visibility,visibility_off&amp;display=block">
+    <link rel="stylesheet" href="{% static 'internships/css/home.css' %}?v=20261209-12">
+    <link rel="stylesheet" href="{% static 'users/css/workspace.css' %}?v=20261209-12">
     {% if user.is_authenticated %}
         {% include 'applications/notification_assets.html' %}
     {% endif %}

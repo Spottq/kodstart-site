@@ -102,12 +102,25 @@
     }, true);
 
     function enhanceSelect(select) {
-        const wrapper = select.closest('.select-field');
-        if (!wrapper || wrapper.classList.contains('is-enhanced')) return;
+        if (!select || select.dataset.cselectReady === '1') return;
+        let wrapper = select.closest('.select-field');
+        if (!wrapper) {
+            wrapper = document.createElement('div');
+            wrapper.className = 'select-field';
+            select.parentNode.insertBefore(wrapper, select);
+            wrapper.appendChild(select);
+        }
+        if (wrapper.classList.contains('is-enhanced')) return;
 
+        select.dataset.cselectReady = '1';
         wrapper.classList.add('is-enhanced');
         select.tabIndex = -1;
         select.setAttribute('aria-hidden', 'true');
+
+        if (select.required) {
+            select.required = false;
+            select.dataset.cselectRequired = '1';
+        }
 
         const trigger = document.createElement('button');
         trigger.type = 'button';
@@ -125,7 +138,7 @@
         wrapper.appendChild(trigger);
 
         if (select.id) {
-            const scope = select.closest('.filter-field') || document;
+            const scope = select.closest('.filter-field, .form-field') || document;
             const label = scope.querySelector(`label[for="${select.id}"]`);
             if (label && label.dataset.cselectBound !== '1') {
                 label.dataset.cselectBound = '1';
@@ -138,9 +151,31 @@
             }
         }
 
+        const form = select.form;
+        if (form && form.dataset.cselectValidation !== '1') {
+            form.dataset.cselectValidation = '1';
+            form.addEventListener('submit', (event) => {
+                const invalidSelect = Array.from(form.querySelectorAll('select[data-cselect-required="1"]'))
+                    .find((s) => !s.value);
+                if (!invalidSelect) return;
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                const invalidTrigger = invalidSelect.closest('.select-field')?.querySelector('.cselect-trigger');
+                if (invalidTrigger) {
+                    invalidTrigger.setAttribute('aria-invalid', 'true');
+                    invalidTrigger.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    invalidTrigger.focus();
+                    invalidTrigger.click();
+                }
+            });
+        }
+
         const syncTriggerText = () => {
             const selectedOpt = select.options[select.selectedIndex];
             textSpan.textContent = selectedOpt ? selectedOpt.textContent.trim() : '';
+            if (select.value) {
+                trigger.removeAttribute('aria-invalid');
+            }
         };
         syncTriggerText();
         select.addEventListener('change', syncTriggerText);
@@ -149,7 +184,6 @@
             openPopover(trigger, () => {
                 const panel = document.createElement('div');
                 panel.className = 'cselect-panel';
-                panel.dataset.city = '1';
                 panel.setAttribute('role', 'listbox');
 
                 const allOptions = Array.from(select.querySelectorAll('option'));
@@ -162,9 +196,14 @@
                 const isSpecialty = (
                     select.id === 'specialty'
                     || select.id === 'f-specialty'
+                    || select.id === 'id_specialty'
+                    || select.id === 'pref-spec'
+                    || select.id === 'id_preferred_specialty'
                     || select.name === 'specialty'
+                    || select.name === 'preferred_specialty'
                 );
-                const isSearchable = isSpecialty || allOptions.length >= 10;
+                const isCity = (select.name === 'city' || select.id === 'id_city');
+                const isSearchable = isSpecialty || isCity || allOptions.length >= 10;
 
                 const list = document.createElement('div');
                 list.className = 'cselect-list';
@@ -241,7 +280,7 @@
                     searchInput.type = 'search';
                     searchInput.placeholder = isSpecialty
                         ? 'Поиск специальности или кода…'
-                        : 'Поиск…';
+                        : (isCity ? 'Поиск города…' : 'Поиск…');
                     searchInput.autocomplete = 'off';
                     searchWrap.append(searchIcon, searchInput);
 
@@ -249,7 +288,7 @@
                     emptyMsg.className = 'cselect-empty';
                     emptyMsg.textContent = isSpecialty
                         ? 'Специальности не найдены'
-                        : 'Ничего не найдено';
+                        : (isCity ? 'Города не найдены' : 'Ничего не найдено');
                     emptyMsg.hidden = true;
                     list.appendChild(emptyMsg);
 
@@ -422,6 +461,24 @@
         });
     }
 
+    function bindTextareaAutoGrow(textarea) {
+        if (!textarea || textarea.dataset.autogrowBound === '1') return;
+        textarea.dataset.autogrowBound = '1';
+        const resize = () => {
+            textarea.style.height = 'auto';
+            const nextHeight = Math.min(Math.max(textarea.scrollHeight + 4, 152), 420);
+            textarea.style.height = `${nextHeight}px`;
+        };
+        resize();
+        textarea.addEventListener('input', resize);
+    }
+
+    window.initCustomSelects = (rootEl = document) => {
+        closePopover();
+        rootEl.querySelectorAll('.form-field select, .select-field select').forEach(enhanceSelect);
+        rootEl.querySelectorAll('.form-field textarea').forEach(bindTextareaAutoGrow);
+    };
+
     window.initCustomFilters = (rootEl = document, options = {}) => {
         closePopover();
         rootEl.querySelectorAll('.filters .select-field select').forEach(enhanceSelect);
@@ -429,8 +486,11 @@
     };
 
     document.addEventListener('DOMContentLoaded', () => {
-        if (!document.getElementById('app-root') && document.getElementById('catalog-filters')) {
-            window.initCustomFilters(document);
+        if (!document.getElementById('app-root')) {
+            if (document.getElementById('catalog-filters')) {
+                window.initCustomFilters(document);
+            }
+            window.initCustomSelects(document);
         }
     });
 })();
