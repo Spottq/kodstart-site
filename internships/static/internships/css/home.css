@@ -46,6 +46,11 @@
     box-sizing: border-box;
 }
 
+html,
+body {
+    overflow-x: clip;
+}
+
 body {
     margin: 0;
     background: var(--page);
@@ -296,8 +301,11 @@ button, input, select {
     border-color: var(--control-hover);
 }
 
-.select-field {
+.select-field,
+.city-dropdown-field {
     position: relative;
+    min-width: 0;
+    max-width: 100%;
 }
 
 .select-field select {
@@ -989,18 +997,6 @@ html:has(.city-dialog[open]) {
 }
 
 @media (width < 540px) {
-    .card-details {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .filters-form {
-        column-gap: .75rem;
-    }
-
-    .filters {
-        padding: 1rem;
-    }
-
     .city-dialog {
         border-radius: 0;
     }
@@ -1009,30 +1005,7 @@ html:has(.city-dialog[open]) {
         padding-bottom: max(1rem, env(safe-area-inset-bottom));
     }
 
-    .catalog-search {
-        gap: .375rem;
-        padding-inline-start: .625rem;
-    }
-
-    .search-submit {
-        padding-inline: .75rem;
-    }
-
-    .card-heading {
-        grid-template-columns: auto minmax(0, 1fr);
-        gap: .625rem .75rem;
-    }
-
-    .card-salary {
-        grid-column: 2;
-        text-align: left;
-    }
-
     .card-footer form {
-        width: 100%;
-    }
-
-    .card-footer button {
         width: 100%;
     }
 }
@@ -1332,6 +1305,7 @@ html:has(.city-dialog[open]) {
     gap: .5rem;
     width: 100%;
     min-width: 0;
+    max-width: 100%;
     min-height: 2.75rem;
     padding: .5rem .6875rem;
     border: 1px solid var(--control-line);
@@ -1340,6 +1314,7 @@ html:has(.city-dialog[open]) {
     color: var(--ink);
     font: inherit;
     text-align: left;
+    overflow: hidden;
     cursor: pointer;
     transition: border-color .15s ease, box-shadow .15s ease;
 }
@@ -1354,6 +1329,7 @@ html:has(.city-dialog[open]) {
 }
 
 .cselect-trigger-text {
+    flex: 1 1 auto;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1572,4 +1548,150 @@ html:has(.city-dialog[open]) {
 .cselect-clear-btn:disabled {
     opacity: .5;
     cursor: default;
+}
+
+/* === Адаптация каталога и фильтров для мобильных экранов === */
+@media (width < 600px) {
+    .main-container {
+        gap: 1rem;
+        padding-block: .25rem 2.5rem;
+    }
+
+    .catalog-search {
+        gap: .375rem;
+        padding: .25rem .25rem .25rem .75rem;
+    }
+
+    .catalog-search input {
+        font-size: 1rem;
+    }
+
+    .search-submit {
+        min-height: 2.375rem;
+        padding-inline: .875rem;
+        font-size: .875rem;
+    }
+
+    .filters {
+        padding: 1rem;
+    }
+
+    .filters-title {
+        margin: 0 0 .875rem;
+        padding-bottom: .625rem;
+        font-size: 1.0625rem;
+    }
+
+    .filters-form {
+        grid-template-columns: minmax(0, 1fr);
+        gap: .75rem;
+    }
+
+    .cselect-search input {
+        font-size: 1rem;
+    }
+
+    .department-chips {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        margin-inline: calc(var(--page-gutter) * -1);
+        padding-inline: var(--page-gutter);
+        padding-bottom: .25rem;
+        margin-bottom: 1rem;
+    }
+
+    .department-chips::-webkit-scrollbar {
+        display: none;
+    }
+
+    .dept-chip {
+        flex: none;
+        white-space: nowrap;
+    }
+
+    .sort-bar {
+        width: 100%;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: .125rem;
+    }
+
+    .sort-bar::-webkit-scrollbar {
+        display: none;
+    }
+
+    .sort-link {
+        flex: none;
+        white-space: nowrap;
+    }
+
+    .internship-card {
+        gap: .875rem;
+        padding: 1rem;
+    }
+
+    .card-heading {
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: .625rem .75rem;
+    }
+
+    .company-mark {
+        width: 2.5rem;
+        height: 2.5rem;
+        border-radius: .75rem;
+        font-size: 1.25rem;
+    }
+
+    .card-heading-right {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: .75rem;
+        padding-top: .625rem;
+        border-top: 1px solid var(--line);
+    }
+
+    .card-salary {
+        grid-column: auto;
+        text-align: left;
+    }
+
+    .card-salary strong {
+        white-space: normal;
+        font-size: 1.125rem;
+    }
+
+    .fact dd {
+        flex-wrap: wrap;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .card-details {
+        grid-template-columns: minmax(0, 1fr);
+        gap: .75rem;
+    }
+
+    .card-footer-actions {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: .5rem;
+        width: 100%;
+        margin-inline-start: 0;
+    }
+
+    .card-footer-actions .button {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .pagination {
+        flex-wrap: wrap;
+        gap: .5rem;
+    }
 }

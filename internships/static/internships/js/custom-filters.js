@@ -27,13 +27,21 @@
             ? 580
             : (panel.dataset.city === '1' ? 380 : 420);
         const maxAllowedWidth = Math.max(200, window.innerWidth - margin * 2);
-        panel.style.minWidth = `${Math.min(Math.round(rect.width), maxAllowedWidth)}px`;
-        panel.style.maxWidth = `${Math.min(capWidth, maxAllowedWidth)}px`;
-        panel.style.width = 'max-content';
+        const isMobileWide = window.innerWidth < 600 && (panel.dataset.wide === '1' || panel.dataset.city === '1');
+        if (isMobileWide) {
+            panel.style.minWidth = `${maxAllowedWidth}px`;
+            panel.style.maxWidth = `${maxAllowedWidth}px`;
+            panel.style.width = `${maxAllowedWidth}px`;
+            panel.style.left = `${margin}px`;
+        } else {
+            panel.style.minWidth = `${Math.min(Math.round(rect.width), maxAllowedWidth)}px`;
+            panel.style.maxWidth = `${Math.min(capWidth, maxAllowedWidth)}px`;
+            panel.style.width = 'max-content';
 
-        const measuredWidth = Math.ceil(panel.getBoundingClientRect().width);
-        const left = Math.max(margin, Math.min(rect.left, window.innerWidth - measuredWidth - margin));
-        panel.style.left = `${left}px`;
+            const measuredWidth = Math.ceil(panel.getBoundingClientRect().width);
+            const left = Math.max(margin, Math.min(rect.left, window.innerWidth - measuredWidth - margin));
+            panel.style.left = `${left}px`;
+        }
 
         const spaceBelow = Math.floor(window.innerHeight - rect.bottom - gap - margin);
         const spaceAbove = Math.floor(rect.top - gap - margin);

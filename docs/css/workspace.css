@@ -915,7 +915,7 @@
 
 .sources-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
     gap: .75rem;
 }
 
@@ -933,4 +933,156 @@
 .source-status-item p {
     margin: .2rem 0 0;
     font-size: .82rem;
+}
+
+/* === Адаптация внутренних страниц, детальной карточки и кабинетов для мобильных экранов === */
+@media (width < 640px) {
+    .workspace-main {
+        padding-block: .75rem 2.5rem;
+    }
+
+    .workspace-tabs {
+        width: 100%;
+    }
+
+    .workspace-tabs a {
+        flex: 1 1 auto;
+        padding-inline: .5rem;
+        font-size: .8125rem;
+    }
+
+    .workspace-heading {
+        flex-direction: column;
+        align-items: stretch;
+        gap: .75rem;
+        padding: 1rem;
+    }
+
+    .workspace-heading .workspace-card-actions {
+        width: 100%;
+        padding-top: 0;
+        border-top: 0;
+    }
+
+    .workspace-stats,
+    .workspace-stats-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .5rem;
+    }
+
+    .funnel-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        margin-inline: calc(var(--page-gutter) * -1);
+        padding-inline: var(--page-gutter);
+        padding-bottom: .25rem;
+    }
+
+    .funnel-tabs::-webkit-scrollbar {
+        display: none;
+    }
+
+    .funnel-tab {
+        flex: none;
+        white-space: nowrap;
+    }
+
+    .detail-breadcrumbs {
+        flex-direction: column;
+        align-items: stretch;
+        gap: .5rem;
+    }
+
+    .detail-breadcrumbs > .button {
+        width: 100%;
+    }
+
+    .detail-share-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .5rem;
+        width: 100%;
+    }
+
+    .detail-share-group > *,
+    .detail-share-group form .button {
+        flex: 1 1 auto;
+        width: 100%;
+    }
+
+    .workspace-card-heading {
+        flex-direction: column;
+        align-items: stretch;
+        gap: .5rem;
+    }
+
+    .status-chips {
+        justify-content: flex-start;
+    }
+
+    .detail-salary {
+        text-align: left;
+    }
+
+    .editor-form,
+    .resume-fields {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .form-field :is(input:not([type="checkbox"]), select, textarea) {
+        font-size: 1rem;
+    }
+
+    .status-form {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .status-form .button {
+        width: 100%;
+    }
+
+    .parser-run-row {
+        gap: .375rem .75rem;
+        font-size: .8125rem;
+    }
+
+    .parser-run-row strong {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .source-status-item {
+        flex-direction: column;
+        align-items: stretch;
+        gap: .5rem;
+    }
+
+    .source-status-item .button {
+        width: 100%;
+    }
+}
+
+@media (width < 520px) {
+    .workspace-card-actions,
+    .form-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .workspace-card-actions > .button,
+    .workspace-card-actions > form,
+    .workspace-card-actions > form .button,
+    .form-actions > .button {
+        width: 100%;
+    }
+}
+
+@media (width < 340px) {
+    .workspace-stats,
+    .workspace-stats-4 {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
