@@ -1592,40 +1592,37 @@ html:has(.city-dialog[open]) {
     }
 
     .department-chips {
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-        margin-inline: calc(var(--page-gutter) * -1);
-        padding-inline: var(--page-gutter);
-        padding-bottom: .25rem;
-        margin-bottom: 1rem;
-    }
-
-    .department-chips::-webkit-scrollbar {
-        display: none;
+        flex-wrap: wrap;
+        overflow-x: visible;
+        gap: .375rem;
+        margin-inline: 0;
+        padding-inline: 0;
+        padding-bottom: 0;
+        margin-bottom: .875rem;
     }
 
     .dept-chip {
-        flex: none;
-        white-space: nowrap;
+        flex: 0 1 auto;
+        min-height: 2.125rem;
+        padding: .3125rem .7rem;
+        font-size: .8125rem;
+        white-space: normal;
+        text-align: left;
     }
 
     .sort-bar {
         width: 100%;
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-        padding-bottom: .125rem;
-    }
-
-    .sort-bar::-webkit-scrollbar {
-        display: none;
+        flex-wrap: wrap;
+        overflow-x: visible;
+        gap: .3125rem;
+        padding-bottom: 0;
     }
 
     .sort-link {
-        flex: none;
+        flex: 0 0 auto;
+        min-height: 1.875rem;
+        padding: .25rem .5625rem;
+        font-size: .75rem;
         white-space: nowrap;
     }
 

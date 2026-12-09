@@ -971,22 +971,19 @@
     }
 
     .funnel-tabs {
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-        margin-inline: calc(var(--page-gutter) * -1);
-        padding-inline: var(--page-gutter);
-        padding-bottom: .25rem;
-    }
-
-    .funnel-tabs::-webkit-scrollbar {
-        display: none;
+        flex-wrap: wrap;
+        overflow-x: visible;
+        gap: .375rem;
+        margin-inline: 0;
+        padding-inline: 0;
+        padding-bottom: 0;
     }
 
     .funnel-tab {
-        flex: none;
-        white-space: nowrap;
+        flex: 0 1 auto;
+        min-height: 2.125rem;
+        padding: .3125rem .7rem;
+        font-size: .8125rem;
     }
 
     .detail-breadcrumbs {
